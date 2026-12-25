@@ -3,17 +3,9 @@
 [ext_resource type="Script" uid="uid://ewn1pgjck56k" path="res://Scenes/jet.gd" id="1_lbw7d"]
 [ext_resource type="Texture2D" uid="uid://8g0h6jwk58ch" path="res://icon.svg" id="1_yq2jj"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_yq2jj"]
-size = Vector2(100, 100)
-
-[node name="Jet" type="CharacterBody2D" unique_id=475808144]
+[node name="Jet" type="CharacterBody2D" unique_id=1180323866]
 script = ExtResource("1_lbw7d")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=653938499]
-position = Vector2(9.536743e-07, -0.49999952)
 scale = Vector2(0.60937506, 0.60156256)
 texture = ExtResource("1_yq2jj")
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=53813650]
-scale = Vector2(0.781, 0.781)
-shape = SubResource("RectangleShape2D_yq2jj")
