@@ -3,8 +3,9 @@ extends Node2D
 @export var randomSeed = 123
 var rng = RandomNumberGenerator.new()
 
-var grass:PackedScene = load("res://grass.tscn");
-var water:PackedScene = load("res://water.tscn");
+var grass:PackedScene = load("res://Scenes/grass.tscn");
+var water:PackedScene = load("res://Scenes/water.tscn");
+var jet:PackedScene = load("res://Scenes/jet.tscn")
 
 const mapWidth = 16;
 const mapHeight = 8;
@@ -38,20 +39,26 @@ func makeMap() :
 		map[i] = line
 	return map
 
-func _ready() -> void:
-	gameMap = makeMap();
-	printMap(gameMap)
-	for i in gameMap.size():
-		for j in gameMap[i].size():
-			if gameMap[i][j] == 0:
+
+func drawMap(map) :
+	for i in map.size():
+		for j in map[i].size():
+			if map[i][j] == 0:
 				var waterPixel = water.instantiate();
 				waterPixel.position = Vector2(startPosX + j*terrainSize,startPosY - i * terrainSize)
 				$CanvasLayer/waters.add_child(waterPixel);
 			else:
 				var grassPixel = grass.instantiate();
 				grassPixel.position = Vector2(startPosX + j*terrainSize,startPosY - i * terrainSize)
-				$CanvasLayer/waters.add_child(grassPixel);
-				
+				$CanvasLayer/grass.add_child(grassPixel);
+
+func _ready() -> void:
+	gameMap = makeMap();
+	drawMap(gameMap)
+	
+	var player = jet.instantiate();
+	player.position = Vector2((startPosX + 16 * terrainSize) / 2 , startPosY)
+	add_child(player)
 
 func printMap(mapArray:Array):
 	for i in range(mapHeight-1,-1,-1):
