@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://bw5kfuxgyg1fm"]
+
+[ext_resource type="Script" uid="uid://dc4vfi4evk84j" path="res://Scenes/map.gd" id="1_c7s6e"]
+
+[node name="Map" type="Node2D" unique_id=543005726]
+script = ExtResource("1_c7s6e")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1092932803]
+
+[node name="waters" type="Node2D" parent="CanvasLayer" unique_id=1002037928]
+
+[node name="grass" type="Node2D" parent="CanvasLayer" unique_id=1389758792]

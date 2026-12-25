@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://bm6uq0n7gsrjg"]
+
+[node name="Water" type="Node2D" unique_id=436529971]
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=1441249598]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -50.0
+offset_top = -50.0
+offset_right = 50.0
+offset_bottom = 50.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0.16061544, 1, 1)
