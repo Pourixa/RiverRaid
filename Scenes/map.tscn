@@ -11,12 +11,16 @@ script = ExtResource("1_ci6au")
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1092932803]
 layer = -1
 
-[node name="waters" type="Node2D" parent="CanvasLayer" unique_id=1002037928]
-
-[node name="grass" type="Node2D" parent="CanvasLayer" unique_id=1389758792]
-
 [node name="BottomBorder" type="StaticBody2D" parent="." unique_id=1806463480]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BottomBorder" unique_id=1094308787]
 position = Vector2(800, 800)
 shape = SubResource("RectangleShape2D_ci6au")
+
+[node name="mapUpdateTimer" type="Timer" parent="." unique_id=290246789]
+wait_time = 0.5
+autostart = true
+
+[node name="Lines" type="Node2D" parent="." unique_id=1489587604]
+
+[connection signal="timeout" from="mapUpdateTimer" to="." method="_on_map_update_timer_timeout"]
