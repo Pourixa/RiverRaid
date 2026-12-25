@@ -1,6 +1,9 @@
 [gd_scene format=3 uid="uid://bm6uq0n7gsrjg"]
 
+[ext_resource type="Script" uid="uid://bfory4qxt8kb" path="res://Scenes/water.gd" id="1_slmpt"]
+
 [node name="Water" type="Node2D" unique_id=436529971]
+script = ExtResource("1_slmpt")
 
 [node name="ColorRect" type="ColorRect" parent="." unique_id=1441249598]
 anchors_preset = 8
