@@ -18,6 +18,8 @@ var terrain_texture: ImageTexture
 """
 var jet:PackedScene = load("res://Scenes/jet.tscn")
 var boat:PackedScene = load("res://Scenes/boat.tscn")
+var bullet:PackedScene = load("res://Scenes/bullet.tscn")
+
 #map array constants
 const mapWidth = 64;
 const mapHeight = 8;
@@ -81,7 +83,10 @@ func drawMap(map):
                 if map[y][x] == 2:
                     var boatIns = boat.instantiate();
                     boatIns.position = Vector2(x * terrainSizeX ,  y * terrainSizeY )
+                    boatIns.row = y;
+                    boatIns.col = x;
                     boatIns.body_entered.connect(_onBoatBodyEnter)
+                    boatIns.destroyed.connect(_onBoatDestroyed)
                     $Boats.add_child(boatIns)
             else:
                 if mapWidth - 1 >x && x>1 &&  map[y][x-1] == 0 && map[y][x+1] == 1 :
@@ -124,6 +129,7 @@ func _ready() -> void:
     player = jet.instantiate();
     player.position = Vector2(startPosX + (window.size.x) / 2 , startPosY)
     player.died.connect(_onPlayerDeath)
+    player.shot.connect(_onPlayerShot)
     add_child(player)
     drawMap(gameMap)
 func printMap(mapArray:Array):
@@ -184,3 +190,9 @@ func lineDesign(line):
 
 func _onBoatBodyEnter(player):
     player.die()
+func _onPlayerShot(pos):
+    var b = bullet.instantiate();
+    b.position = pos;
+    add_child(b)
+func _onBoatDestroyed(row,col):
+    gameMap[row][col] = 1

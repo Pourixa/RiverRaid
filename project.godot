@@ -143,6 +143,7 @@ joypads/ignore_joypad_on_unfocused_application=true
 2d_physics/layer_1="walls"
 2d_physics/layer_2="enemies"
 2d_physics/layer_3="player"
+2d_physics/layer_4="bullet"
 
 [physics]
 

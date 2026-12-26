@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://da7oxwr7s7ke8"]
+
+[ext_resource type="Script" uid="uid://b0y0vstn7im8j" path="res://Scenes/bullet.gd" id="1_xjght"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_26yhd"]
+radius = 2.0
+height = 10.0
+
+[node name="Bullet" type="Area2D" unique_id=1393398113]
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("1_xjght")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=277327042]
+shape = SubResource("CapsuleShape2D_26yhd")
+
+[connection signal="area_entered" from="." to="." method="_on_area_entered"]

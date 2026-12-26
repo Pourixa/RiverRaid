@@ -1,0 +1,24 @@
+extends Area2D
+
+
+
+@export var radius := 2.0
+@export var height := 10.0  # total height, including the round ends
+
+@export var speed := 600.0
+
+func _physics_process(delta: float) -> void:
+	position.y -= speed * delta
+	if position.y < 0:
+		queue_free()
+
+func _draw() -> void:
+	var half := height / 2 - radius
+	draw_circle(Vector2(0, -half), radius, Color.WHITE)
+	draw_circle(Vector2(0, half), radius, Color.WHITE)
+	draw_rect(Rect2(-radius, -half, radius * 2, half * 2), Color.WHITE)
+
+
+func _on_area_entered(area: Area2D) -> void:
+	area.die() 
+	queue_free()

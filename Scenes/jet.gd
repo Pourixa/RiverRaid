@@ -5,6 +5,7 @@ var direction;
 var maxSpeed = 700
 
 signal died
+signal shot
 
 func _physics_process(delta: float) -> void:
 	direction = Input.get_axis("left","right")
@@ -15,3 +16,9 @@ func _physics_process(delta: float) -> void:
 func die():
 	queue_free()
 	died.emit()
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("shoot"):
+		shot.emit(global_position);
+
+
+	
