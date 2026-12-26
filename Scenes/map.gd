@@ -1,27 +1,50 @@
 extends Node2D
-
+#variables
 @export var randomSeed = 123
 var rng = RandomNumberGenerator.new()
 var period = 0 
 const periodLImit = 5;
 var player;
-const playerSize = 90;
+const playerSize = 50;
 
+#level texture
 var terrain_image: Image
 var terrain_texture: ImageTexture
 
+"""
+	0: water
+	1:grass
+	2:boat
+"""
 var jet:PackedScene = load("res://Scenes/jet.tscn")
-
-const mapWidth = 16;
+var boat:PackedScene = load("res://Scenes/boat.tscn")
+#map array constants
+const mapWidth = 64;
 const mapHeight = 8;
-const waters =8;
-
+const miniMumWaters =15;
+var waterAvailable;
 var gameMap: = []
 
+#map draw variables
 var startPosX;
 var startPosY;
 var terrainSizeY;
 var terrainSizeX;
+
+
+#design variables and constants
+const treeChance = .5
+var isNarrowing = false;
+const narrowChance = 0.3;
+const fuelChance = 0.5;
+const islandChance = 0.3;
+var isIslandActive = false;
+const boatChance = 0.3;
+
+# waterIndices
+var waterStart;
+var waterEnd;
+var spaceForStuff;
 
 func makeLine(waters):
 	var line = []
@@ -33,16 +56,19 @@ func makeLine(waters):
 		line[i] = 1;
 	for i in range(walls+waters,mapWidth):
 		line[i] = 0
+	waterStart = walls
+	waterEnd = walls+waters -1
 	return line
 
 func makeMap() :
 	var map= [];
 	map.resize(mapHeight)
-	map[0] = makeLine(waters)
+	map[0] = makeLine(miniMumWaters)
 	
 	#rng.seed = randomSeed;
 	for i in range(1,mapHeight):
-		map[i] = makeLine(waters)
+		var line = makeLine(miniMumWaters)
+		map[i] = lineDesign(line)
 	return map
 
 func drawMap(map):
@@ -50,8 +76,13 @@ func drawMap(map):
 	var pointsRight: PackedVector2Array = []
 	for y in range(mapHeight):
 		for x in range(mapWidth):
-			if map[y][x] == 1:
+			if map[y][x] > 0 :
 				terrain_image.set_pixel(x, y, Color.BLUE)
+				if map[y][x] == 2:
+					var boatIns = boat.instantiate();
+					boatIns.position = Vector2(x * terrainSizeX ,  y * terrainSizeY )
+					$Boats.add_child(boatIns)
+				
 			else:
 				if mapWidth - 1 >x && x>1 &&  map[y][x-1] == 0 && map[y][x+1] == 1 :
 					pointsLeft.append(Vector2(startPosX + x * terrainSizeX,startPosY + y * terrainSizeY))
@@ -67,7 +98,8 @@ func drawMap(map):
 func expand(map):
 	for i in range(map.size() - 1, 0, -1):
 		map[i] = map[i - 1] 
-	map[0] = makeLine(randi_range(1, 3))  
+	var line = makeLine(miniMumWaters)
+	map[0] = lineDesign(line)
 	
 
 func _ready() -> void:
@@ -76,21 +108,23 @@ func _ready() -> void:
 	mapHeight,
 	false,
 	Image.FORMAT_RGBA8)
+	
 	terrain_texture = ImageTexture.create_from_image(terrain_image)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	
 	var window = get_viewport_rect()
 	terrainSizeY = window.size.y/mapHeight; 
 	terrainSizeX = window.size.x/mapWidth; 
 	startPosX = terrainSizeX / 2;
 	startPosY = window.size.y - terrainSizeY / 2
+	spaceForStuff = playerSize / terrainSizeX
 	gameMap = makeMap();
-	
+	print(terrainSizeX)
 	drawMap(gameMap)
 	player = jet.instantiate();
 	player.position = Vector2(startPosX + (window.size.x) / 2 , startPosY)
 	player.died.connect(_onPlayerDeath)
 	add_child(player)
-
 func printMap(mapArray:Array):
 	for i in range(mapHeight-1,-1,-1):
 		print(mapArray[i]);
@@ -105,8 +139,13 @@ func _draw() -> void:
 	#draw_circle(Vector2((center.x+(playerSize/2)),(center.y+(playerSize/2))),4,Color.RED)
 	#draw_circle(Vector2((center.x-(playerSize/2)),(center.y-(playerSize/2))),4,Color.RED)
 
+func childRemover(node):
+	for child in node.get_children():
+		child.queue_free()
+
 func _on_map_update_timer_timeout() -> void:
 	expand(gameMap)
+	childRemover($Boats)
 	drawMap(gameMap)
 func _physics_process(delta: float) -> void:
 	var center = Vector2(player.position.x,player.position.y)
@@ -119,6 +158,17 @@ func _physics_process(delta: float) -> void:
 		|| gameMap[botLeft.y][botLeft.x] == 0
 		|| gameMap[botRight.y][botRight.x] == 0):
 		player.die()
-
 func _onPlayerDeath():
 	get_tree().reload_current_scene()
+	
+func findARandomWaterSpaceOnLine(line):
+	var x = rng.randi_range(waterStart+spaceForStuff,waterEnd-spaceForStuff)
+	while line[x] != 1 :
+		x = rng.randi_range(waterStart+spaceForStuff,waterEnd-spaceForStuff)
+	return x;
+func lineDesign(line):
+	#boat spawn
+	if rng.randf_range(0,1) < boatChance:
+		var x = findARandomWaterSpaceOnLine(line)
+		line[x] = 2;
+	return line

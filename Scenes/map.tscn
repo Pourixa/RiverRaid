@@ -18,10 +18,6 @@ shape = SubResource("RectangleShape2D_ci6au")
 wait_time = 0.5
 autostart = true
 
-[node name="Banks" type="StaticBody2D" parent="." unique_id=1299346538]
-
-[node name="right" type="CollisionPolygon2D" parent="Banks" unique_id=783087188]
-
-[node name="left" type="CollisionPolygon2D" parent="Banks" unique_id=2063555899]
+[node name="Boats" type="Node2D" parent="." unique_id=1664467730]
 
 [connection signal="timeout" from="mapUpdateTimer" to="." method="_on_map_update_timer_timeout"]
