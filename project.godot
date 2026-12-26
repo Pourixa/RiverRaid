@@ -138,6 +138,12 @@ shoot={
 
 joypads/ignore_joypad_on_unfocused_application=true
 
+[layer_names]
+
+2d_physics/layer_1="walls"
+2d_physics/layer_2="enemies"
+2d_physics/layer_3="player"
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

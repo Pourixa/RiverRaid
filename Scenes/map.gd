@@ -81,6 +81,7 @@ func drawMap(map):
                 if map[y][x] == 2:
                     var boatIns = boat.instantiate();
                     boatIns.position = Vector2(x * terrainSizeX ,  y * terrainSizeY )
+                    boatIns.body_entered.connect(_onBoatBodyEnter)
                     $Boats.add_child(boatIns)
             else:
                 if mapWidth - 1 >x && x>1 &&  map[y][x-1] == 0 && map[y][x+1] == 1 :
@@ -120,11 +121,11 @@ func _ready() -> void:
     startPosY = window.size.y - 3*playerSize/4
     spaceForStuff = playerSize / terrainSizeX
     gameMap = makeMap();
-    drawMap(gameMap)
     player = jet.instantiate();
     player.position = Vector2(startPosX + (window.size.x) / 2 , startPosY)
     player.died.connect(_onPlayerDeath)
     add_child(player)
+    drawMap(gameMap)
 func printMap(mapArray:Array):
     for i in range(mapHeight-1,-1,-1):
         print(mapArray[i]);
@@ -167,7 +168,7 @@ func _physics_process(delta: float) -> void:
         || gameMap[botRight.y][botRight.x] == 0):
         player.die()
 func _onPlayerDeath():
-    get_tree().reload_current_scene()
+    get_tree().reload_current_scene.call_deferred()
     
 func findARandomWaterSpaceOnLine(line):
     var x = rng.randi_range(waterStart+spaceForStuff,waterEnd-spaceForStuff)
@@ -180,3 +181,6 @@ func lineDesign(line):
         var x = findARandomWaterSpaceOnLine(line)
         line[x] = 2;
     return line
+
+func _onBoatBodyEnter(player):
+    player.die()

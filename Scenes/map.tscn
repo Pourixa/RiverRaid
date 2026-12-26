@@ -2,17 +2,8 @@
 
 [ext_resource type="Script" uid="uid://dc4vfi4evk84j" path="res://Scenes/map.gd" id="1_ci6au"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ci6au"]
-size = Vector2(1600, 0)
-
 [node name="Map" type="Node2D" unique_id=543005726]
 script = ExtResource("1_ci6au")
-
-[node name="BottomBorder" type="StaticBody2D" parent="." unique_id=1806463480]
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="BottomBorder" unique_id=1094308787]
-position = Vector2(800, 800)
-shape = SubResource("RectangleShape2D_ci6au")
 
 [node name="mapUpdateTimer" type="Timer" parent="." unique_id=290246789]
 wait_time = 0.5
