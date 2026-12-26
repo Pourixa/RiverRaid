@@ -47,128 +47,136 @@ var waterEnd;
 var spaceForStuff;
 
 func makeLine(waters):
-	var line = []
-	line.resize(mapWidth) 
-	var walls = (mapWidth - waters) /2
-	for i in walls:
-		line[i] = 0;
-	for i in range(walls , walls + waters):
-		line[i] = 1;
-	for i in range(walls+waters,mapWidth):
-		line[i] = 0
-	waterStart = walls
-	waterEnd = walls+waters -1
-	return line
+    var line = []
+    line.resize(mapWidth) 
+    var walls = (mapWidth - waters) /2
+    for i in walls:
+        line[i] = 0;
+    for i in range(walls , walls + waters):
+        line[i] = 1;
+    for i in range(walls+waters,mapWidth):
+        line[i] = 0
+    waterStart = walls
+    waterEnd = walls+waters -1
+    return line
 
 func makeMap() :
-	var map= [];
-	map.resize(mapHeight)
-	map[0] = makeLine(miniMumWaters)
-	
-	#rng.seed = randomSeed;
-	for i in range(1,mapHeight):
-		var line = makeLine(miniMumWaters)
-		map[i] = lineDesign(line)
-	return map
+    var map= [];
+    map.resize(mapHeight)
+    map[0] = makeLine(miniMumWaters)
+    
+    #rng.seed = randomSeed;
+    for i in range(1,mapHeight):
+        var line = makeLine(miniMumWaters)
+        map[i] = lineDesign(line)
+    return map
 
 func drawMap(map):
-	var pointsLeft: PackedVector2Array = []
-	var pointsRight: PackedVector2Array = []
-	for y in range(mapHeight):
-		for x in range(mapWidth):
-			if map[y][x] > 0 :
-				terrain_image.set_pixel(x, y, Color.BLUE)
-				if map[y][x] == 2:
-					var boatIns = boat.instantiate();
-					boatIns.position = Vector2(x * terrainSizeX ,  y * terrainSizeY )
-					$Boats.add_child(boatIns)
-				
-			else:
-				if mapWidth - 1 >x && x>1 &&  map[y][x-1] == 0 && map[y][x+1] == 1 :
-					pointsLeft.append(Vector2(startPosX + x * terrainSizeX,startPosY + y * terrainSizeY))
-				elif mapWidth - 1>x && x>1 && map[y][x+1] == 0 && map[y][x-1] == 1:
-					pointsRight.append(Vector2(startPosX + x * terrainSizeX,startPosY + y * terrainSizeY))
-				terrain_image.set_pixel(x, y, Color.GREEN)
-	
-	terrain_texture.update(terrain_image)
-	queue_redraw()
+    var pointsLeft: PackedVector2Array = []
+    var pointsRight: PackedVector2Array = []
+    for y in range(mapHeight):
+        for x in range(mapWidth):
+            if map[y][x] > 0 :
+                terrain_image.set_pixel(x, y, Color.BLUE)
+                if map[y][x] == 2:
+                    var boatIns = boat.instantiate();
+                    boatIns.position = Vector2(x * terrainSizeX ,  y * terrainSizeY )
+                    $Boats.add_child(boatIns)
+            else:
+                if mapWidth - 1 >x && x>1 &&  map[y][x-1] == 0 && map[y][x+1] == 1 :
+                    pointsLeft.append(Vector2(startPosX + x * terrainSizeX,startPosY + y * terrainSizeY))
+                elif mapWidth - 1>x && x>1 && map[y][x+1] == 0 && map[y][x-1] == 1:
+                    pointsRight.append(Vector2(startPosX + x * terrainSizeX,startPosY + y * terrainSizeY))
+                terrain_image.set_pixel(x, y, Color.GREEN)
+    
+    terrain_texture.update(terrain_image)
+    queue_redraw()
 
 
 
 func expand(map):
-	for i in range(map.size() - 1, 0, -1):
-		map[i] = map[i - 1] 
-	var line = makeLine(miniMumWaters)
-	map[0] = lineDesign(line)
-	
+    for i in range(map.size() - 1, 0, -1):
+        map[i] = map[i - 1] 
+    var line = makeLine(miniMumWaters)
+    map[0] = lineDesign(line)
+    
 
 func _ready() -> void:
-	terrain_image = Image.create_empty(
-	mapWidth,
-	mapHeight,
-	false,
-	Image.FORMAT_RGBA8)
-	
-	terrain_texture = ImageTexture.create_from_image(terrain_image)
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	
-	var window = get_viewport_rect()
-	terrainSizeY = window.size.y/mapHeight; 
-	terrainSizeX = window.size.x/mapWidth; 
-	startPosX = terrainSizeX / 2;
-	startPosY = window.size.y - terrainSizeY / 2
-	spaceForStuff = playerSize / terrainSizeX
-	gameMap = makeMap();
-	print(terrainSizeX)
-	drawMap(gameMap)
-	player = jet.instantiate();
-	player.position = Vector2(startPosX + (window.size.x) / 2 , startPosY)
-	player.died.connect(_onPlayerDeath)
-	add_child(player)
+    terrain_image = Image.create_empty(
+    mapWidth,
+    mapHeight,
+    false,
+    Image.FORMAT_RGBA8)
+    
+    terrain_texture = ImageTexture.create_from_image(terrain_image)
+    texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    
+    var window = get_viewport_rect()
+    var playerScale = window.size.y/playerSize/2
+    
+    terrainSizeY = window.size.y/mapHeight + playerScale/2 ; 
+    terrainSizeX = window.size.x/mapWidth; 
+    startPosX = terrainSizeX / 2;
+    startPosY = window.size.y - 3*playerSize/4
+    spaceForStuff = playerSize / terrainSizeX
+    gameMap = makeMap();
+    drawMap(gameMap)
+    player = jet.instantiate();
+    player.position = Vector2(startPosX + (window.size.x) / 2 , startPosY)
+    player.died.connect(_onPlayerDeath)
+    add_child(player)
 func printMap(mapArray:Array):
-	for i in range(mapHeight-1,-1,-1):
-		print(mapArray[i]);
+    for i in range(mapHeight-1,-1,-1):
+        print(mapArray[i]);
 
 func _draw() -> void:
-	draw_texture_rect(terrain_texture,Rect2(Vector2.ZERO,get_viewport_rect().size),false)
-	var center = Vector2(player.position.x,player.position.y)
-	
-	#debug
-	#draw_circle(Vector2((center.x+(playerSize/2)),(center.y-(playerSize/2))),4,Color.RED)
-	#draw_circle(Vector2((center.x-(playerSize/2)),(center.y+(playerSize/2))),4,Color.RED)
-	#draw_circle(Vector2((center.x+(playerSize/2)),(center.y+(playerSize/2))),4,Color.RED)
-	#draw_circle(Vector2((center.x-(playerSize/2)),(center.y-(playerSize/2))),4,Color.RED)
+    draw_texture_rect(terrain_texture,Rect2(Vector2.ZERO,get_viewport_rect().size),false)
+    
+    #debug
+    #var center = Vector2(player.position.x,player.position.y)
+    #draw_circle(Vector2((center.x+(playerSize/2)),(center.y-(playerSize/2))),4,Color.RED)
+    #draw_circle(Vector2((center.x-(playerSize/2)),(center.y+(playerSize/2))),4,Color.RED)
+    #draw_circle(Vector2((center.x+(playerSize/2)),(center.y+(playerSize/2))),4,Color.RED)
+    #draw_circle(Vector2((center.x-(playerSize/2)),(center.y-(playerSize/2))),4,Color.RED)
 
 func childRemover(node):
-	for child in node.get_children():
-		child.queue_free()
+    for child in node.get_children():
+        child.queue_free()
 
-func _on_map_update_timer_timeout() -> void:
-	expand(gameMap)
-	childRemover($Boats)
-	drawMap(gameMap)
+var scrollOffset := 0.0
+const scrollSpeed := 100.0  # pixels per second
+
+func _process(delta: float) -> void:
+    scrollOffset += scrollSpeed * delta
+    if scrollOffset >=terrainSizeY:
+        scrollOffset -= terrainSizeY
+        expand(gameMap)
+        childRemover($Boats)
+        drawMap(gameMap)
+    $Boats.position.y = scrollOffset
+    queue_redraw()
 func _physics_process(delta: float) -> void:
-	var center = Vector2(player.position.x,player.position.y)
-	var topRight = Vector2(floor((center.x+(playerSize/2))/(terrainSizeX)),floor((center.y-(playerSize/2))/(terrainSizeY)))
-	var topLeft = Vector2(floor((center.x-(playerSize/2))/(terrainSizeX)),floor((center.y-(playerSize/2))/(terrainSizeY)))
-	var botRight = Vector2(floor((center.x+(playerSize/2))/(terrainSizeX)),floor((center.y+(playerSize/2))/(terrainSizeY)))
-	var botLeft = Vector2(floor((center.x-(playerSize/2))/(terrainSizeX)),floor((center.y+(playerSize/2))/(terrainSizeY)))
-	if(gameMap[topRight.y][topRight.x] == 0
-		|| gameMap[topLeft.y][topLeft.x] == 0
-		|| gameMap[botLeft.y][botLeft.x] == 0
-		|| gameMap[botRight.y][botRight.x] == 0):
-		player.die()
+    var center = Vector2(player.position.x,player.position.y)
+    var topRight = Vector2(floor((center.x+(playerSize/2))/(terrainSizeX)),floor((center.y-(playerSize/2))/(terrainSizeY)))
+    var topLeft = Vector2(floor((center.x-(playerSize/2))/(terrainSizeX)),floor((center.y-(playerSize/2))/(terrainSizeY)))
+    var botRight = Vector2(floor((center.x+(playerSize/2))/(terrainSizeX)),floor((center.y+(playerSize/2))/(terrainSizeY)))
+    var botLeft = Vector2(floor((center.x-(playerSize/2))/(terrainSizeX)),floor((center.y+(playerSize/2))/(terrainSizeY)))
+    if(gameMap[topRight.y][topRight.x] == 0
+        || gameMap[topLeft.y][topLeft.x] == 0
+        || gameMap[botLeft.y][botLeft.x] == 0
+        || gameMap[botRight.y][botRight.x] == 0):
+        player.die()
 func _onPlayerDeath():
-	get_tree().reload_current_scene()
-	
+    get_tree().reload_current_scene()
+    
 func findARandomWaterSpaceOnLine(line):
-	var x = rng.randi_range(waterStart+spaceForStuff,waterEnd-spaceForStuff)
-	while line[x] != 1 :
-		x = rng.randi_range(waterStart+spaceForStuff,waterEnd-spaceForStuff)
-	return x;
+    var x = rng.randi_range(waterStart+spaceForStuff,waterEnd-spaceForStuff)
+    while line[x] != 1 :
+        x = rng.randi_range(waterStart+spaceForStuff,waterEnd-spaceForStuff)
+    return x;
 func lineDesign(line):
-	#boat spawn
-	if rng.randf_range(0,1) < boatChance:
-		var x = findARandomWaterSpaceOnLine(line)
-		line[x] = 2;
-	return line
+    #boat spawn
+    if rng.randf_range(0,1) < boatChance:
+        var x = findARandomWaterSpaceOnLine(line)
+        line[x] = 2;
+    return line
