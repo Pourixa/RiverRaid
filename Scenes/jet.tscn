@@ -6,6 +6,17 @@
 [node name="Jet" type="CharacterBody2D" unique_id=1180323866]
 script = ExtResource("1_lbw7d")
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=653938499]
-scale = Vector2(0.60937506, 0.60156256)
+[node name="TextureRect" type="TextureRect" parent="." unique_id=44310903]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -50.0
+offset_top = -50.0
+offset_right = 50.0
+offset_bottom = 50.0
+grow_horizontal = 2
+grow_vertical = 2
 texture = ExtResource("1_yq2jj")
+expand_mode = 1

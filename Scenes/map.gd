@@ -88,6 +88,7 @@ func _ready() -> void:
 	drawMap(gameMap)
 	player = jet.instantiate();
 	player.position = Vector2(startPosX + (window.size.x) / 2 , startPosY)
+	player.died.connect(_onPlayerDeath)
 	add_child(player)
 
 func printMap(mapArray:Array):
@@ -96,6 +97,13 @@ func printMap(mapArray:Array):
 
 func _draw() -> void:
 	draw_texture_rect(terrain_texture,Rect2(Vector2.ZERO,get_viewport_rect().size),false)
+	var center = Vector2(player.position.x,player.position.y)
+	
+	#debug
+	#draw_circle(Vector2((center.x+(playerSize/2)),(center.y-(playerSize/2))),4,Color.RED)
+	#draw_circle(Vector2((center.x-(playerSize/2)),(center.y+(playerSize/2))),4,Color.RED)
+	#draw_circle(Vector2((center.x+(playerSize/2)),(center.y+(playerSize/2))),4,Color.RED)
+	#draw_circle(Vector2((center.x-(playerSize/2)),(center.y-(playerSize/2))),4,Color.RED)
 
 func _on_map_update_timer_timeout() -> void:
 	expand(gameMap)
@@ -110,4 +118,7 @@ func _physics_process(delta: float) -> void:
 		|| gameMap[topLeft.y][topLeft.x] == 0
 		|| gameMap[botLeft.y][botLeft.x] == 0
 		|| gameMap[botRight.y][botRight.x] == 0):
-		print("collison")
+		player.die()
+
+func _onPlayerDeath():
+	get_tree().reload_current_scene()
