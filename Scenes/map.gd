@@ -1,4 +1,6 @@
 extends Node2D
+#signals
+
 #variables
 @export var randomSeed = 123
 var rng = RandomNumberGenerator.new()
@@ -24,7 +26,8 @@ var bullet:PackedScene = load("res://Scenes/bullet.tscn")
 const mapWidth = 64;
 const mapHeight = 8;
 const miniMumWaters =15;
-var waterAvailable;
+const startingWidth =50;
+var waterWidth = startingWidth;
 var gameMap: = []
 
 #map draw variables
@@ -37,9 +40,16 @@ var terrainSizeX;
 #design variables and constants
 const treeChance = .5
 var isNarrowing = false;
+
 const narrowChance = 0.3;
+
 const fuelChance = 0.5;
+
 const islandChance = 0.3;
+const maxIslandHeight = 50
+var islandW;
+var islandHeight;
+
 var isIslandActive = false;
 const boatChance = 0.3;
 
@@ -65,11 +75,11 @@ func makeLine(waters):
 func makeMap() :
     var map= [];
     map.resize(mapHeight)
-    map[0] = makeLine(miniMumWaters)
+    map[0] = makeLine(waterWidth)
     
     #rng.seed = randomSeed;
     for i in range(1,mapHeight):
-        var line = makeLine(miniMumWaters)
+        var line = makeLine(waterWidth)
         map[i] = lineDesign(line)
     return map
 
@@ -103,7 +113,7 @@ func drawMap(map):
 func expand(map):
     for i in range(map.size() - 1, 0, -1):
         map[i] = map[i - 1] 
-    var line = makeLine(miniMumWaters)
+    var line = makeLine(waterWidth)
     map[0] = lineDesign(line)
     
 
@@ -120,7 +130,8 @@ func _ready() -> void:
     var window = get_viewport_rect()
     var playerScale = window.size.y/playerSize/2
     
-    terrainSizeY = window.size.y/mapHeight + playerScale/2 ; 
+    
+    terrainSizeY = window.size.y / (mapHeight - 1)   # height / 7    
     terrainSizeX = window.size.x/mapWidth; 
     startPosX = terrainSizeX / 2;
     startPosY = window.size.y - 3*playerSize/4
@@ -137,8 +148,9 @@ func printMap(mapArray:Array):
         print(mapArray[i]);
 
 func _draw() -> void:
-    draw_texture_rect(terrain_texture,Rect2(Vector2.ZERO,get_viewport_rect().size),false)
-    
+    var pos := Vector2(0, scrollOffset - terrainSizeY)
+    var area := Vector2(get_viewport_rect().size.x, mapHeight * terrainSizeY)
+    draw_texture_rect(terrain_texture, Rect2(pos, area), false)
     #debug
     #var center = Vector2(player.position.x,player.position.y)
     #draw_circle(Vector2((center.x+(playerSize/2)),(center.y-(playerSize/2))),4,Color.RED)
@@ -173,6 +185,11 @@ func _physics_process(delta: float) -> void:
         || gameMap[botLeft.y][botLeft.x] == 0
         || gameMap[botRight.y][botRight.x] == 0):
         player.die()
+    for bullet in $Bullets.get_children():
+        var bPos = Vector2(bullet.position.x/terrainSizeX,bullet.position.y/terrainSizeY)
+        if gameMap[bPos.y][bPos.x] == 0:
+            bullet.queue_free()
+        
 func _onPlayerDeath():
     get_tree().reload_current_scene.call_deferred()
     
@@ -182,10 +199,18 @@ func findARandomWaterSpaceOnLine(line):
         x = rng.randi_range(waterStart+spaceForStuff,waterEnd-spaceForStuff)
     return x;
 func lineDesign(line):
+    var chance = rng.randf_range(0,1);
+    if !isNarrowing && chance  < narrowChance:
+        isNarrowing = true;
+        waterWidth = rng.randi_range(miniMumWaters,waterWidth);
+    elif isNarrowing && chance > narrowChance:
+        isNarrowing = false;
+        waterWidth = rng.randi_range(miniMumWaters,startingWidth);
     #boat spawn
     if rng.randf_range(0,1) < boatChance:
         var x = findARandomWaterSpaceOnLine(line)
         line[x] = 2;
+
     return line
 
 func _onBoatBodyEnter(player):
@@ -193,6 +218,6 @@ func _onBoatBodyEnter(player):
 func _onPlayerShot(pos):
     var b = bullet.instantiate();
     b.position = pos;
-    add_child(b)
+    $Bullets.add_child(b)
 func _onBoatDestroyed(row,col):
     gameMap[row][col] = 1

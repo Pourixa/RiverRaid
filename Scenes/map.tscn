@@ -11,4 +11,6 @@ autostart = true
 
 [node name="Boats" type="Node2D" parent="." unique_id=1664467730]
 
+[node name="Bullets" type="Node2D" parent="." unique_id=1003258576]
+
 [connection signal="timeout" from="mapUpdateTimer" to="." method="_on_map_update_timer_timeout"]
