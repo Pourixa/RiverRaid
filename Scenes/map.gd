@@ -1,223 +1,182 @@
 extends Node2D
-#signals
 
-#variables
 @export var randomSeed = 123
 var rng = RandomNumberGenerator.new()
-var period = 0 
-const periodLImit = 5;
-var player;
-const playerSize = 50;
+var player
+const playerSize = 50
 
-#level texture
+# level texture
 var terrain_image: Image
 var terrain_texture: ImageTexture
 
-"""
-	0: water
-	1:grass
-	2:boat
-"""
-var jet:PackedScene = load("res://Scenes/jet.tscn")
-var boat:PackedScene = load("res://Scenes/boat.tscn")
-var bullet:PackedScene = load("res://Scenes/bullet.tscn")
+# 0: grass, 1: water, 2: boat on the left, 3: boat on the right
+var jet: PackedScene = load("res://Scenes/jet.tscn")
+var boat: PackedScene = load("res://Scenes/boat.tscn")
+var bullet: PackedScene = load("res://Scenes/bullet.tscn")
 
-#map array constants
-const mapWidth = 64;
-const mapHeight = 8;
-const miniMumWaters =15;
-const startingWidth =50;
-var waterWidth = startingWidth;
-var gameMap: = []
+# map constants
+const mapWidth = 64
+const halfWidth = mapWidth / 2  
+const mapHeight = 15            
+const miniMumWaters = 15
+const startingWidth = 50
+var waterWidth = startingWidth
+var gameMap := []
 
-#map draw variables
-var startPosX;
-var startPosY;
-var terrainSizeY;
-var terrainSizeX;
+var terrainSizeX: float
+var terrainSizeY: float
 
-
-#design variables and constants
-const treeChance = .5
-var isNarrowing = false;
-
-const narrowChance = 0.3;
-
-const fuelChance = 0.5;
-
-const islandChance = 0.3;
-const maxIslandHeight = 50
-var islandW;
-var islandHeight;
-
-var isIslandActive = false;
-const boatChance = 0.3;
-
-# waterIndices
-var waterStart;
-var waterEnd;
-var spaceForStuff;
-
-func makeLine(waters):
-    var line = []
-    line.resize(mapWidth) 
-    var walls = (mapWidth - waters) /2
-    for i in walls:
-        line[i] = 0;
-    for i in range(walls , walls + waters):
-        line[i] = 1;
-    for i in range(walls+waters,mapWidth):
-        line[i] = 0
-    waterStart = walls
-    waterEnd = walls+waters -1
-    return line
-
-func makeMap() :
-    var map= [];
-    map.resize(mapHeight)
-    map[0] = makeLine(waterWidth)
-    
-    #rng.seed = randomSeed;
-    for i in range(1,mapHeight):
-        var line = makeLine(waterWidth)
-        map[i] = lineDesign(line)
-    return map
-
-func drawMap(map):
-    var pointsLeft: PackedVector2Array = []
-    var pointsRight: PackedVector2Array = []
-    for y in range(mapHeight):
-        for x in range(mapWidth):
-            if map[y][x] > 0 :
-                terrain_image.set_pixel(x, y, Color.BLUE)
-                if map[y][x] == 2:
-                    var boatIns = boat.instantiate();
-                    boatIns.position = Vector2(x * terrainSizeX ,  y * terrainSizeY )
-                    boatIns.row = y;
-                    boatIns.col = x;
-                    boatIns.body_entered.connect(_onBoatBodyEnter)
-                    boatIns.destroyed.connect(_onBoatDestroyed)
-                    $Boats.add_child(boatIns)
-            else:
-                if mapWidth - 1 >x && x>1 &&  map[y][x-1] == 0 && map[y][x+1] == 1 :
-                    pointsLeft.append(Vector2(startPosX + x * terrainSizeX,startPosY + y * terrainSizeY))
-                elif mapWidth - 1>x && x>1 && map[y][x+1] == 0 && map[y][x-1] == 1:
-                    pointsRight.append(Vector2(startPosX + x * terrainSizeX,startPosY + y * terrainSizeY))
-                terrain_image.set_pixel(x, y, Color.GREEN)
-    
-    terrain_texture.update(terrain_image)
-    queue_redraw()
+# design
+var isNarrowing = false
+var isGrandir = false;
+const narrowChance = 0.3
+var waterTarget;
+const  narrowSpeed = 1;
+const boatChance = 0.15       
 
 
-
-func expand(map):
-    for i in range(map.size() - 1, 0, -1):
-        map[i] = map[i - 1] 
-    var line = makeLine(waterWidth)
-    map[0] = lineDesign(line)
-    
+var scrollOffset := 0.0
+const scrollSpeed := 100.0
 
 func _ready() -> void:
-    terrain_image = Image.create_empty(
-    mapWidth,
-    mapHeight,
-    false,
-    Image.FORMAT_RGBA8)
-    
+    terrain_image = Image.create_empty(mapWidth, mapHeight, false, Image.FORMAT_RGBA8)
     terrain_texture = ImageTexture.create_from_image(terrain_image)
     texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-    
-    var window = get_viewport_rect()
-    var playerScale = window.size.y/playerSize/2
-    
-    
-    terrainSizeY = window.size.y / (mapHeight - 1)   # height / 7    
-    terrainSizeX = window.size.x/mapWidth; 
-    startPosX = terrainSizeX / 2;
-    startPosY = window.size.y - 3*playerSize/4
-    spaceForStuff = playerSize / terrainSizeX
-    gameMap = makeMap();
-    player = jet.instantiate();
-    player.position = Vector2(startPosX + (window.size.x) / 2 , startPosY)
+
+    var window := get_viewport_rect()
+    terrainSizeX = window.size.x / mapWidth
+    terrainSizeY = window.size.y / (mapHeight - 1)  
+
+    gameMap = makeMap()
+    player = jet.instantiate()
+    player.position = Vector2(window.size.x / 2, window.size.y - 3.0 * playerSize / 4)
     player.died.connect(_onPlayerDeath)
     player.shot.connect(_onPlayerShot)
     add_child(player)
     drawMap(gameMap)
-func printMap(mapArray:Array):
-    for i in range(mapHeight-1,-1,-1):
-        print(mapArray[i]);
+
+func makeLine(waters):
+    var line = []
+    line.resize(halfWidth)
+    var walls = halfWidth - waters / 2
+    for i in halfWidth:
+        line[i] = 0 if i < walls else 1
+    return line
+
+func makeMap():
+    var map = []
+    map.resize(mapHeight)
+    map[0] = makeLine(waterWidth)
+    for i in range(1, mapHeight):
+        map[i] = lineDesign(makeLine(waterWidth))
+    return map
+
+func lineDesign(line):
+    var chance = rng.randf();
+    if (isNarrowing):
+        waterWidth -= narrowSpeed;
+        if(waterTarget >= waterWidth):
+            isGrandir =  !isGrandir;
+            isNarrowing = !isNarrowing;
+            waterTarget = rng.randi_range(waterWidth, startingWidth)
+    elif(isGrandir):
+        waterWidth += narrowSpeed;
+        if(waterTarget <= waterWidth):
+            isGrandir = !isGrandir
+    else:
+        if chance < narrowChance:
+            isNarrowing = !isNarrowing;
+            waterTarget = randi_range(miniMumWaters,waterWidth)
+        chance = rng.randf()
+        
+    if chance < boatChance:
+        var x = findARandomWaterSpaceOnLine(line)
+        line[x] = [2, 3].pick_random() 
+    return line
+
+func findARandomWaterSpaceOnLine(line:Array):
+    var lowest = line.find(1);
+    var highest =line.size()-1 ;
+    while highest > lowest && line[highest] !=1:
+        highest -=1;
+    return rng.randi_range(lowest, highest)
+
+func expand(map):
+    for i in range(map.size() - 1, 0, -1):
+        map[i] = map[i - 1]
+    map[0] = lineDesign(makeLine(waterWidth))
+
+func drawMap(map):
+    for y in mapHeight:
+        for x in halfWidth: 
+            var cell = map[y][x]
+            var color = Color.GREEN if cell == 0 else Color.BLUE
+            terrain_image.set_pixel(x, y, color)
+            terrain_image.set_pixel(mapWidth - 1 - x, y, color) 
+            if cell >= 2:
+                spawnBoat(y, x, cell == 3)
+    terrain_texture.update(terrain_image)
+    queue_redraw()
 
 func _draw() -> void:
     var pos := Vector2(0, scrollOffset - terrainSizeY)
     var area := Vector2(get_viewport_rect().size.x, mapHeight * terrainSizeY)
     draw_texture_rect(terrain_texture, Rect2(pos, area), false)
-    #debug
-    #var center = Vector2(player.position.x,player.position.y)
-    #draw_circle(Vector2((center.x+(playerSize/2)),(center.y-(playerSize/2))),4,Color.RED)
-    #draw_circle(Vector2((center.x-(playerSize/2)),(center.y+(playerSize/2))),4,Color.RED)
-    #draw_circle(Vector2((center.x+(playerSize/2)),(center.y+(playerSize/2))),4,Color.RED)
-    #draw_circle(Vector2((center.x-(playerSize/2)),(center.y-(playerSize/2))),4,Color.RED)
+
+func _process(delta: float) -> void:
+    scrollOffset += scrollSpeed * delta
+    if scrollOffset >= terrainSizeY:
+        scrollOffset -= terrainSizeY
+        expand(gameMap)
+        childRemover($Boats)
+        drawMap(gameMap)
+    $Boats.position.y = scrollOffset - terrainSizeY
+    queue_redraw()
+
+func spawnBoat(row, col, onRight):
+    var boatIns = boat.instantiate()
+    var screenCol = mapWidth - 1 - col if onRight else col 
+    boatIns.position = Vector2((screenCol + 0.5) * terrainSizeX, (row + 0.5) * terrainSizeY)
+    boatIns.row = row
+    boatIns.col = col  
+    boatIns.body_entered.connect(_onBoatBodyEnter)
+    boatIns.destroyed.connect(_onBoatDestroyed)
+    $Boats.add_child(boatIns)
 
 func childRemover(node):
     for child in node.get_children():
         child.queue_free()
 
-var scrollOffset := 0.0
-const scrollSpeed := 100.0  # pixels per second
+func isGrass(pos: Vector2) -> bool:
+    var x := int(pos.x / terrainSizeX)
+    var y := int((pos.y - scrollOffset + terrainSizeY) / terrainSizeY)
+    if x < 0 or x >= mapWidth or y < 0 or y >= mapHeight:
+        return false
+    if x >= halfWidth:
+        x = mapWidth - 1 - x 
+    return gameMap[y][x] == 0
 
-func _process(delta: float) -> void:
-    scrollOffset += scrollSpeed * delta
-    if scrollOffset >=terrainSizeY:
-        scrollOffset -= terrainSizeY
-        expand(gameMap)
-        childRemover($Boats)
-        drawMap(gameMap)
-    $Boats.position.y = scrollOffset
-    queue_redraw()
-func _physics_process(delta: float) -> void:
-    var center = Vector2(player.position.x,player.position.y)
-    var topRight = Vector2(floor((center.x+(playerSize/2))/(terrainSizeX)),floor((center.y-(playerSize/2))/(terrainSizeY)))
-    var topLeft = Vector2(floor((center.x-(playerSize/2))/(terrainSizeX)),floor((center.y-(playerSize/2))/(terrainSizeY)))
-    var botRight = Vector2(floor((center.x+(playerSize/2))/(terrainSizeX)),floor((center.y+(playerSize/2))/(terrainSizeY)))
-    var botLeft = Vector2(floor((center.x-(playerSize/2))/(terrainSizeX)),floor((center.y+(playerSize/2))/(terrainSizeY)))
-    if(gameMap[topRight.y][topRight.x] == 0
-        || gameMap[topLeft.y][topLeft.x] == 0
-        || gameMap[botLeft.y][botLeft.x] == 0
-        || gameMap[botRight.y][botRight.x] == 0):
-        player.die()
-    for bullet in $Bullets.get_children():
-        var bPos = Vector2(bullet.position.x/terrainSizeX,bullet.position.y/terrainSizeY)
-        if gameMap[bPos.y][bPos.x] == 0:
-            bullet.queue_free()
-        
+func _physics_process(_delta: float) -> void:
+    var h := playerSize / 2.0
+    for corner in [Vector2(-h, -h), Vector2(h, -h), Vector2(-h, h), Vector2(h, h)]:
+        if isGrass(player.position + corner):
+            player.die()
+            break
+
+    for b in $Bullets.get_children():
+        if isGrass(b.position):
+            b.queue_free()
+
 func _onPlayerDeath():
     get_tree().reload_current_scene.call_deferred()
-    
-func findARandomWaterSpaceOnLine(line):
-    var x = rng.randi_range(waterStart+spaceForStuff,waterEnd-spaceForStuff)
-    while line[x] != 1 :
-        x = rng.randi_range(waterStart+spaceForStuff,waterEnd-spaceForStuff)
-    return x;
-func lineDesign(line):
-    var chance = rng.randf_range(0,1);
-    if !isNarrowing && chance  < narrowChance:
-        isNarrowing = true;
-        waterWidth = rng.randi_range(miniMumWaters,waterWidth);
-    elif isNarrowing && chance > narrowChance:
-        isNarrowing = false;
-        waterWidth = rng.randi_range(miniMumWaters,startingWidth);
-    #boat spawn
-    if rng.randf_range(0,1) < boatChance:
-        var x = findARandomWaterSpaceOnLine(line)
-        line[x] = 2;
 
-    return line
+func _onBoatBodyEnter(body):
+    body.die()
 
-func _onBoatBodyEnter(player):
-    player.die()
 func _onPlayerShot(pos):
-    var b = bullet.instantiate();
-    b.position = pos;
+    var b = bullet.instantiate()
+    b.position = pos
     $Bullets.add_child(b)
-func _onBoatDestroyed(row,col):
+
+func _onBoatDestroyed(row, col):
     gameMap[row][col] = 1

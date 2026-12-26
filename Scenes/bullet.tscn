@@ -12,6 +12,8 @@ collision_mask = 2
 script = ExtResource("1_xjght")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=277327042]
+position = Vector2(0, 4.5)
 shape = SubResource("CapsuleShape2D_26yhd")
+metadata/_edit_lock_ = true
 
 [connection signal="area_entered" from="." to="." method="_on_area_entered"]
