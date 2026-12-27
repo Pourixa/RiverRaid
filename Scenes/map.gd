@@ -75,6 +75,9 @@ func _ready() -> void:
 	terrainSizeX = window.size.x / mapWidth
 	terrainSizeY = window.size.y / (mapHeight - 1)
 
+	rng.seed = randomSeed;
+	if not Global.checkpoint.is_empty():
+		restoreSnapshot(Global.checkpoint)
 	gameMap = makeMap()
 	player = jet.instantiate()
 	player.position = Vector2(window.size.x / 2, window.size.y - 3.0 * playerSize / 4)
@@ -82,9 +85,6 @@ func _ready() -> void:
 	player.shot.connect(_onPlayerShot)
 	add_child(player)
 	drawMap(gameMap)
-	rng.seed = randomSeed;
-	if not Global.checkpoint.is_empty():
-		restoreSnapshot(Global.checkpoint)
 func makeLine(waters):
 	var line = []
 	line.resize(halfWidth)
@@ -265,7 +265,7 @@ func childRemover(node):
 		child.queue_free()
 
 
-func isGrass(pos: Vector2) -> bool:
+func isBlockColor(pos: Vector2,color) -> bool:
 	var x := int(pos.x / terrainSizeX)
 	var y := int((pos.y - scrollOffset + terrainSizeY) / terrainSizeY)
 
@@ -275,19 +275,19 @@ func isGrass(pos: Vector2) -> bool:
 	if x >= halfWidth:
 		x = mapWidth - 1 - x
 
-	return gameMap[y][x] == 0
+	return gameMap[y][x] == color
 
 
 func _physics_process(_delta: float) -> void:
 	var h := playerSize / 2.0
 
 	for corner in [Vector2(-h, -h), Vector2(h, -h), Vector2(-h, h), Vector2(h, h)]:
-		if isGrass(player.position + corner):
+		if isBlockColor(player.position + corner,0) || isBlockColor(player.position+corner,4):
 			player.die()
 			break
 
 	for b in $Bullets.get_children():
-		if isGrass(b.position):
+		if isBlockColor(b.position,0) || isBlockColor(b.position,4):
 			b.queue_free()
 
 
