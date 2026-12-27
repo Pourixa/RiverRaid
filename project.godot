@@ -15,6 +15,10 @@ run/main_scene="res://Scenes/map.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
 
+[autoload]
+
+Global="*uid://d1fley3dd4ou8"
+
 [display]
 
 window/size/viewport_width=1600

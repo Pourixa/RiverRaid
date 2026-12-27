@@ -1,7 +1,21 @@
 extends Node2D
 
+
 @export var randomSeed = 123
 var rng = RandomNumberGenerator.new()
+const SAVED = ["waterWidth", "waterTarget", "isNarrowing", "isGrandir",
+	"isIsland", "islandWidth", "islandRow"]
+func takeSnapshot() -> Dictionary:
+	var data := {"state": rng.state}
+	for key in SAVED:
+		data[key] = get(key)
+	return data
+
+func restoreSnapshot(data: Dictionary) -> void:
+	rng.state = data["state"]
+	for key in SAVED:
+		set(key, data[key])
+
 var player
 const playerSize = 50
 
@@ -9,7 +23,9 @@ const playerSize = 50
 var terrain_image: Image
 var terrain_texture: ImageTexture
 
-# 0: grass, 1: water, 2: boat on the left, 3: boat on the right
+# 0: grass, 1: water, 2: boat on the left,
+# 3: boat on the right , 4: bridge
+#
 var jet: PackedScene = load("res://Scenes/jet.tscn")
 var boat: PackedScene = load("res://Scenes/boat.tscn")
 var bullet: PackedScene = load("res://Scenes/bullet.tscn")
@@ -25,6 +41,7 @@ var gameMap := []
 
 var terrainSizeX: float
 var terrainSizeY: float
+
 
 # design
 var isNarrowing = false
@@ -45,6 +62,10 @@ var scrollOffset := 0.0
 const scrollSpeed := 500.0
 const scrollSpeedScale = scrollSpeed/2;
 
+const bridgeInterval = 100
+var currentBridgeInterval = 0;
+var isBridging = false
+
 func _ready() -> void:
 	terrain_image = Image.create_empty(mapWidth, mapHeight, false, Image.FORMAT_RGBA8)
 	terrain_texture = ImageTexture.create_from_image(terrain_image)
@@ -61,8 +82,9 @@ func _ready() -> void:
 	player.shot.connect(_onPlayerShot)
 	add_child(player)
 	drawMap(gameMap)
-
-
+	rng.seed = randomSeed;
+	if not Global.checkpoint.is_empty():
+		restoreSnapshot(Global.checkpoint)
 func makeLine(waters):
 	var line = []
 	line.resize(halfWidth)
@@ -128,31 +150,52 @@ func islandManager(line):
 		lineFiller(line)
 	else:
 		if miniMumWaters < floor(waterWidth*.5) && rng.randf() < islandChance:
-			var islandWater = randi_range(miniMumWaters, floor(waterWidth*.5))
+			var islandWater = rng.randi_range(miniMumWaters, floor(waterWidth*.5))
 			isIsland = !isIsland
 			islandWidth = waterWidth - 2 * islandWater;
 			islandRow = 1;
 			lineFiller(line)
 
-func lineDesign(line):
+func prepareBridge():
+	isNarrowing = true
+	waterTarget = miniMumWaters;
+	isBridging = true;
+	currentBridgeInterval = 0;
+func BridgeManager(line):
+	if isBridging && isNarrowing == false:
+		var bridgeIndice = line.find(1);
+		while(bridgeIndice < line.size() && line[bridgeIndice] == 1):
+			line[bridgeIndice] = 4 
+			bridgeIndice+=1;
+		isBridging = false;
+	if bridgeInterval <currentBridgeInterval:
+		prepareBridge();
+	
+	
+func lineDesign(line:Array):
 	narrowManger();
 	islandManager(line);
+	BridgeManager(line);
+	
 	if rng.randf() < boatChance:
 		var x = findARandomWaterSpaceOnLine(line)
-		line[x] = [2, 3].pick_random()
+		if x != -1:
+			line[x] = rng.randi_range(2,3)
 
 	return line
 
 
-func findARandomWaterSpaceOnLine(line: Array):
-	var lowest = line.find(1)
-	var highest = line.size() - 1
+func findARandomWaterSpaceOnLine(line: Array) -> int:
+	var availableSpaces: Array[int] = []
 
-	while highest > lowest and line[highest] != 1:
-		highest -= 1
+	for i in range(line.size()):
+		if line[i] == 1:
+			availableSpaces.append(i)
 
-	return rng.randi_range(lowest, highest)
+	if availableSpaces.is_empty():
+		return -1
 
+	return availableSpaces[rng.randi_range(0, availableSpaces.size() - 1)]
 
 func expand(map):
 	for i in range(map.size() - 1, 0, -1):
@@ -165,12 +208,18 @@ func drawMap(map):
 	for y in mapHeight:
 		for x in halfWidth:
 			var cell = map[y][x]
-			var color = Color.GREEN if cell == 0 else Color.BLUE
+			var color
 
+			if cell == 0:
+				color = Color.GREEN
+			elif cell == 4:
+				color = Color.GRAY
+			else:
+				color = Color.BLUE
 			terrain_image.set_pixel(x, y, color)
 			terrain_image.set_pixel(mapWidth - 1 - x, y, color)
 
-			if cell >= 2:
+			if cell == 2 || cell == 3:
 				spawnBoat(y, x, cell == 3)
 
 	terrain_texture.update(terrain_image)
@@ -186,11 +235,12 @@ func _draw() -> void:
 func _process(delta: float) -> void:
 	scrollOffset += delta * ( scrollSpeed + scrollSpeedScale * player.pedalDirection)
 	if scrollOffset >= terrainSizeY:
+		currentBridgeInterval +=1;
 		scrollOffset -= terrainSizeY
 		expand(gameMap)
 		childRemover($Boats)
 		drawMap(gameMap)
-
+	
 	$Boats.position.y = scrollOffset - terrainSizeY
 	queue_redraw()
 
