@@ -42,8 +42,8 @@ var islandRow;
 const islandChance= 0.5;
 
 var scrollOffset := 0.0
-const scrollSpeed := 100.0
-
+const scrollSpeed := 500.0
+const scrollSpeedScale = scrollSpeed/2;
 
 func _ready() -> void:
 	terrain_image = Image.create_empty(mapWidth, mapHeight, false, Image.FORMAT_RGBA8)
@@ -184,8 +184,7 @@ func _draw() -> void:
 
 
 func _process(delta: float) -> void:
-	scrollOffset += scrollSpeed * delta
-
+	scrollOffset += delta * ( scrollSpeed + scrollSpeedScale * player.pedalDirection)
 	if scrollOffset >= terrainSizeY:
 		scrollOffset -= terrainSizeY
 		expand(gameMap)
