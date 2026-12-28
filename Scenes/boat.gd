@@ -8,6 +8,7 @@ var boatSpeed := 100
 var maxPos: Vector2
 var origPos: Vector2
 var target
+var startMoving = false
 
 
 func _ready() -> void:
@@ -16,9 +17,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	position.x = move_toward(position.x, target.x, boatSpeed * delta)
-	if is_equal_approx(position.x, target.x) and $changeDirection.is_stopped():
-		$changeDirection.start()
+	if startMoving:
+		position.x = move_toward(position.x, target.x, boatSpeed * delta)
+		if is_equal_approx(position.x, target.x) and $changeDirection.is_stopped():
+			$changeDirection.start()
 
 
 func die():

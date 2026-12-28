@@ -57,7 +57,6 @@ func _process(delta: float) -> void:
 	currentSpeed = lerp(currentSpeed, target, 0.1)
 	var step = currentSpeed * delta
 	scrollOffset += step
-	$Boats.position.y += step
 	if scrollOffset >= terrainSizeY:
 		scrollOffset -= terrainSizeY
 		expand()
@@ -69,7 +68,10 @@ func _process(delta: float) -> void:
 		drawMap()
 
 	for b in $Boats.get_children():
-		if b.position.y + $Boats.position.y > get_viewport_rect().size.y + terrainSizeY:
+		b.position.y += step
+		if player.position.y - b.position.y <= terrainSizeY * 4:
+			b.startMoving = true
+		if b.position.y > get_viewport_rect().size.y + terrainSizeY:
 			b.queue_free()
 	queue_redraw()
 
