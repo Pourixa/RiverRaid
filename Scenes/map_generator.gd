@@ -19,9 +19,19 @@ const GRANDIR_CHANCE = 0.15
 const BOAT_CHANCE = 0.15
 const ISLAND_CHANCE = 0.5
 const BRIDGE_INTERVAL = 100
+const BOAT_MARGIN = 3
 
-const SAVED = ["waterWidth", "waterTarget", "isNarrowing", "isGrandir",
-	"isIsland", "islandWidth", "islandRow", "isBridging", "rowsSinceBridge"]
+const SAVED = [
+	"waterWidth",
+	"waterTarget",
+	"isNarrowing",
+	"isGrandir",
+	"isIsland",
+	"islandWidth",
+	"islandRow",
+	"isBridging",
+	"rowsSinceBridge",
+]
 
 var rng := RandomNumberGenerator.new()
 
@@ -39,7 +49,7 @@ var islandRow := 0
 # bridge
 var isBridging := false
 var rowsSinceBridge := 0
-var bridgeSnapshot := {}  # state just before the last bridge row
+var bridgeSnapshot := { } # state just before the last bridge row
 
 
 # ---------- public ----------
@@ -48,6 +58,7 @@ func startMap(rows: int) -> Array:
 	for i in rows:
 		map.append(makeLine(waterWidth))
 	return map
+
 
 func nextLine() -> Array:
 	var before := takeSnapshot()
@@ -63,10 +74,11 @@ func nextLine() -> Array:
 
 # ---------- checkpoints ----------
 func takeSnapshot() -> Dictionary:
-	var data := {"state": rng.state}
+	var data := { "state": rng.state }
 	for key in SAVED:
 		data[key] = get(key)
 	return data
+
 
 func restoreSnapshot(data: Dictionary) -> void:
 	rng.state = data["state"]
@@ -82,6 +94,7 @@ func makeLine(waters: int) -> Array:
 	for i in HALF_WIDTH:
 		line[i] = GRASS if i < walls else WATER
 	return line
+
 
 func narrowManager() -> void:
 	if isNarrowing:
@@ -100,9 +113,11 @@ func narrowManager() -> void:
 		isNarrowing = true
 		waterTarget = rng.randi_range(MIN_WATER, waterWidth)
 
+
 func startWidening() -> void:
 	isGrandir = true
 	waterTarget = rng.randi_range(waterWidth, START_WIDTH)
+
 
 func islandManager(line: Array) -> void:
 	if isIsland:
@@ -113,6 +128,7 @@ func islandManager(line: Array) -> void:
 		islandRow = 1
 		isIsland = true
 		fillIsland(line)
+
 
 func fillIsland(line: Array) -> void:
 	var size := 0
@@ -128,6 +144,7 @@ func fillIsland(line: Array) -> void:
 		line[HALF_WIDTH - 1 - i] = GRASS
 	islandRow += 1
 
+
 # returns true if this row became a bridge
 func bridgeManager(line: Array) -> bool:
 	if rowsSinceBridge > BRIDGE_INTERVAL:
@@ -142,6 +159,7 @@ func bridgeManager(line: Array) -> bool:
 	isBridging = false
 	return true
 
+
 func prepareBridge() -> void:
 	isBridging = true
 	isGrandir = false
@@ -149,15 +167,26 @@ func prepareBridge() -> void:
 	waterTarget = MIN_WATER
 	rowsSinceBridge = 0
 
+
 func boatManager(line: Array) -> void:
 	if rng.randf() >= BOAT_CHANCE:
 		return
 
 	var free: Array[int] = []
 	for i in line.size():
-		if line[i] == WATER:
+		if hasRoom(line, i):
 			free.append(i)
 
 	if not free.is_empty():
 		var x = free[rng.randi_range(0, free.size() - 1)]
 		line[x] = rng.randi_range(BOAT_LEFT, BOAT_RIGHT)
+
+
+func hasRoom(line: Array, col: int) -> bool:
+	for i in range(col - BOAT_MARGIN, col + BOAT_MARGIN + 1):
+		if i < 0:
+			return false
+		var x = mini(i, HALF_WIDTH * 2 - 1 - i)
+		if line[x] != WATER:
+			return false
+	return true
