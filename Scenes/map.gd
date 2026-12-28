@@ -6,6 +6,7 @@ extends Node2D
 @export_group("Scrolling")
 @export var scrollSpeed := 500.0
 @export var pedalSpeed := 250.0
+var currentSpeed := scrollSpeed
 
 const playerSize = 50
 const halfWidth = MapGenerator.HALF_WIDTH
@@ -52,7 +53,10 @@ func _ready() -> void:
 
 # ---------- scrolling ----------
 func _process(delta: float) -> void:
-	scrollOffset += delta * (scrollSpeed + pedalSpeed * player.pedalDirection)
+	var target: float = scrollSpeed + pedalSpeed * player.pedalDirection
+	currentSpeed = lerp(currentSpeed, target, 0.1)
+	scrollOffset += currentSpeed * delta
+	print(currentSpeed)
 	if scrollOffset >= terrainSizeY:
 		scrollOffset -= terrainSizeY
 		expand()
