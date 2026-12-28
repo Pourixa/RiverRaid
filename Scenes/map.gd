@@ -53,16 +53,24 @@ func _ready() -> void:
 
 # ---------- scrolling ----------
 func _process(delta: float) -> void:
-	var target: float = scrollSpeed + pedalSpeed * player.pedalDirection
+	var target = (scrollSpeed + pedalSpeed * player.pedalDirection)
 	currentSpeed = lerp(currentSpeed, target, 0.1)
-	scrollOffset += currentSpeed * delta
-	print(currentSpeed)
+	var step = currentSpeed * delta
+	scrollOffset += step
+	$Boats.position.y += step
 	if scrollOffset >= terrainSizeY:
 		scrollOffset -= terrainSizeY
 		expand()
+		for x in halfWidth:
+			var cell = gameMap[0][x]
+			if cell == MapGenerator.BOAT_LEFT or cell == MapGenerator.BOAT_RIGHT:
+				spawnBoat(x, cell == MapGenerator.BOAT_RIGHT)
+				gameMap[0][x] = MapGenerator.WATER
 		drawMap()
 
-	$Boats.position.y = scrollOffset - terrainSizeY
+	for b in $Boats.get_children():
+		if b.position.y + $Boats.position.y > get_viewport_rect().size.y + terrainSizeY:
+			b.queue_free()
 	queue_redraw()
 
 
@@ -74,7 +82,6 @@ func expand() -> void:
 
 # ---------- drawing and spawning ----------
 func drawMap() -> void:
-	childRemover($Boats)
 	for y in mapHeight:
 		for x in halfWidth:
 			var cell = gameMap[y][x]
@@ -89,9 +96,6 @@ func drawMap() -> void:
 			terrain_image.set_pixel(x, y, color)
 			terrain_image.set_pixel(mapWidth - 1 - x, y, color)
 
-			if cell == MapGenerator.BOAT_LEFT or cell == MapGenerator.BOAT_RIGHT:
-				spawnBoat(y, x, cell == MapGenerator.BOAT_RIGHT)
-
 	terrain_texture.update(terrain_image)
 	queue_redraw()
 
@@ -102,15 +106,28 @@ func _draw() -> void:
 	draw_texture_rect(terrain_texture, Rect2(pos, area), false)
 
 
-func spawnBoat(row: int, col: int, onRight: bool) -> void:
+func spawnBoat(col: int, onRight: bool) -> void:
 	var boatIns = boat.instantiate()
 	var screenCol = mapWidth - 1 - col if onRight else col
-	boatIns.position = Vector2((screenCol + 0.5) * terrainSizeX, (row + 0.5) * terrainSizeY)
-	boatIns.row = row
-	boatIns.col = col
+	var y = scrollOffset - terrainSizeY / 2 - $Boats.position.y
+	boatIns.position = Vector2((screenCol + 0.5) * terrainSizeX, y)
+	boatIns.maxPos = boatIns.position # stays still by default
+	if generator.rng.randf() < MapGenerator.MOVING_ENEMY:
+		var direction = 1 if generator.rng.randf() > 0.5 else -1
+		var target = screenCol
+		while isWaterColumn(target + direction * MapGenerator.BOAT_MARGIN):
+			target += direction
+		boatIns.maxPos.x = (target + 0.5) * terrainSizeX
+
 	boatIns.body_entered.connect(_onBoatBodyEnter)
-	boatIns.destroyed.connect(_onBoatDestroyed)
 	$Boats.add_child(boatIns)
+
+
+func isWaterColumn(col: int) -> bool:
+	if col < 0 or col >= mapWidth:
+		return false
+	var x = col if col < halfWidth else mapWidth - 1 - col
+	return gameMap[0][x] == MapGenerator.WATER
 
 
 func childRemover(node: Node) -> void:
