@@ -1,71 +1,33 @@
 extends Node2D
-
+# Draws, scrolls, spawns and checks collisions
 
 @export var randomSeed = 123
-var rng = RandomNumberGenerator.new()
-const SAVED = ["waterWidth", "waterTarget", "isNarrowing", "isGrandir",
-	"isIsland", "islandWidth", "islandRow"]
-func takeSnapshot() -> Dictionary:
-	var data := {"state": rng.state}
-	for key in SAVED:
-		data[key] = get(key)
-	return data
 
-func restoreSnapshot(data: Dictionary) -> void:
-	rng.state = data["state"]
-	for key in SAVED:
-		set(key, data[key])
+@export_group("Scrolling")
+@export var scrollSpeed := 500.0
+@export var pedalSpeed := 250.0
 
-var player
 const playerSize = 50
+const halfWidth = MapGenerator.HALF_WIDTH
+const mapWidth = halfWidth * 2
+const mapHeight = 15
 
-# level texture
-var terrain_image: Image
-var terrain_texture: ImageTexture
-
-# 0: grass, 1: water, 2: boat on the left,
-# 3: boat on the right , 4: bridge
-#
 var jet: PackedScene = load("res://Scenes/jet.tscn")
 var boat: PackedScene = load("res://Scenes/boat.tscn")
 var bullet: PackedScene = load("res://Scenes/bullet.tscn")
 
-# map constants
-const mapWidth = 64
-const halfWidth = mapWidth / 2
-const mapHeight = 15
-const miniMumWaters = 15
-const startingWidth = 50
-var waterWidth = startingWidth
+var generator := MapGenerator.new()
 var gameMap := []
+var player
 
+var terrain_image: Image
+var terrain_texture: ImageTexture
 var terrainSizeX: float
 var terrainSizeY: float
-
-
-# design
-var isNarrowing = false
-var isGrandir = false
-const grandirChance = 0.15
-const narrowChance = 0.3
-var waterTarget
-
-const narrowSpeed = 1
-const boatChance = 0.15
-
-var isIsland = false;
-var islandWidth;
-var islandRow;
-const islandChance= 0.5;
-
 var scrollOffset := 0.0
-const scrollSpeed := 500.0
-const scrollSpeedScale = scrollSpeed/2;
 
-const bridgeInterval = 100
-var currentBridgeInterval = 0;
-var isBridging = false
 
+# ---------- setup ----------
 func _ready() -> void:
 	terrain_image = Image.create_empty(mapWidth, mapHeight, false, Image.FORMAT_RGBA8)
 	terrain_texture = ImageTexture.create_from_image(terrain_image)
@@ -75,235 +37,130 @@ func _ready() -> void:
 	terrainSizeX = window.size.x / mapWidth
 	terrainSizeY = window.size.y / (mapHeight - 1)
 
-	rng.seed = randomSeed;
+	generator.rng.seed = randomSeed
 	if not Global.checkpoint.is_empty():
-		restoreSnapshot(Global.checkpoint)
-	gameMap = makeMap()
+		generator.restoreSnapshot(Global.checkpoint)
+	gameMap = generator.startMap(mapHeight)
+
 	player = jet.instantiate()
 	player.position = Vector2(window.size.x / 2, window.size.y - 3.0 * playerSize / 4)
 	player.died.connect(_onPlayerDeath)
 	player.shot.connect(_onPlayerShot)
 	add_child(player)
-	drawMap(gameMap)
-func makeLine(waters):
-	var line = []
-	line.resize(halfWidth)
-	var walls = halfWidth - waters / 2
-
-	for i in halfWidth:
-		line[i] = 0 if i < walls else 1
-
-	return line
+	drawMap()
 
 
-func makeMap():
-	var map = []
-	map.resize(mapHeight)
-	map[0] = makeLine(waterWidth)
+# ---------- scrolling ----------
+func _process(delta: float) -> void:
+	scrollOffset += delta * (scrollSpeed + pedalSpeed * player.pedalDirection)
+	if scrollOffset >= terrainSizeY:
+		scrollOffset -= terrainSizeY
+		expand()
+		drawMap()
 
-	for i in range(1, mapHeight):
-		map[i] = makeLine(waterWidth)
+	$Boats.position.y = scrollOffset - terrainSizeY
+	queue_redraw()
 
-	return map
-
-
-func narrowManger():
-	if isNarrowing:
-		waterWidth -= narrowSpeed
-
-		if waterTarget >= waterWidth:
-			isNarrowing = !isNarrowing
-			 
-
-			if rng.randf() < grandirChance:
-				isGrandir = !isGrandir
-				waterTarget = rng.randi_range(waterWidth, startingWidth)
-
-	elif isGrandir:
-		waterWidth += narrowSpeed
-
-		if waterTarget <= waterWidth:
-			isGrandir = !isGrandir
-	else:
-		if waterWidth <= miniMumWaters:
-			if (rng.randf() < grandirChance):
-				isGrandir = !isGrandir;
-				waterTarget = rng.randi_range(waterWidth, startingWidth)
-		if rng.randf() < narrowChance:
-			isNarrowing = !isNarrowing
-			waterTarget = randi_range(miniMumWaters, waterWidth)
-
-func lineFiller(line):
-	if (islandRow <=islandWidth/2):
-		for i in range(islandRow):
-			line[line.size() - 1 - i] = 0
-		islandRow+=1;
-	elif( islandRow< islandWidth && islandRow> islandWidth/2):
-		for i in range(islandWidth - islandRow):
-			line[line.size() - 1 - i] = 0
-		islandRow+=1;
-	else:
-		isIsland = !isIsland
-		
-func islandManager(line):
-	if (isIsland):
-		lineFiller(line)
-	else:
-		if miniMumWaters < floor(waterWidth*.5) && rng.randf() < islandChance:
-			var islandWater = rng.randi_range(miniMumWaters, floor(waterWidth*.5))
-			isIsland = !isIsland
-			islandWidth = waterWidth - 2 * islandWater;
-			islandRow = 1;
-			lineFiller(line)
-
-func prepareBridge():
-	isNarrowing = true
-	waterTarget = miniMumWaters;
-	isBridging = true;
-	currentBridgeInterval = 0;
-func BridgeManager(line):
-	if isBridging && isNarrowing == false:
-		var bridgeIndice = line.find(1);
-		while(bridgeIndice < line.size() && line[bridgeIndice] == 1):
-			line[bridgeIndice] = 4 
-			bridgeIndice+=1;
-		isBridging = false;
-	if bridgeInterval <currentBridgeInterval:
-		prepareBridge();
-	
-	
-func lineDesign(line:Array):
-	narrowManger();
-	islandManager(line);
-	BridgeManager(line);
-	
-	if rng.randf() < boatChance:
-		var x = findARandomWaterSpaceOnLine(line)
-		if x != -1:
-			line[x] = rng.randi_range(2,3)
-
-	return line
+func expand() -> void:
+	for i in range(mapHeight - 1, 0, -1):
+		gameMap[i] = gameMap[i - 1]
+	gameMap[0] = generator.nextLine()
 
 
-func findARandomWaterSpaceOnLine(line: Array) -> int:
-	var availableSpaces: Array[int] = []
-
-	for i in range(line.size()):
-		if line[i] == 1:
-			availableSpaces.append(i)
-
-	if availableSpaces.is_empty():
-		return -1
-
-	return availableSpaces[rng.randi_range(0, availableSpaces.size() - 1)]
-
-func expand(map):
-	for i in range(map.size() - 1, 0, -1):
-		map[i] = map[i - 1]
-
-	map[0] = lineDesign(makeLine(waterWidth))
-
-
-func drawMap(map):
+# ---------- drawing and spawning ----------
+func drawMap() -> void:
+	childRemover($Boats)
 	for y in mapHeight:
 		for x in halfWidth:
-			var cell = map[y][x]
-			var color
-
-			if cell == 0:
+			var cell = gameMap[y][x]
+			var color: Color = Color.BLUE
+			if cell == MapGenerator.GRASS:
 				color = Color.GREEN
-			elif cell == 4:
+			elif cell == MapGenerator.BRIDGE:
 				color = Color.GRAY
-			else:
-				color = Color.BLUE
+
 			terrain_image.set_pixel(x, y, color)
 			terrain_image.set_pixel(mapWidth - 1 - x, y, color)
 
-			if cell == 2 || cell == 3:
-				spawnBoat(y, x, cell == 3)
+			if cell == MapGenerator.BOAT_LEFT or cell == MapGenerator.BOAT_RIGHT:
+				spawnBoat(y, x, cell == MapGenerator.BOAT_RIGHT)
 
 	terrain_texture.update(terrain_image)
 	queue_redraw()
-
 
 func _draw() -> void:
 	var pos := Vector2(0, scrollOffset - terrainSizeY)
 	var area := Vector2(get_viewport_rect().size.x, mapHeight * terrainSizeY)
 	draw_texture_rect(terrain_texture, Rect2(pos, area), false)
 
-
-func _process(delta: float) -> void:
-	scrollOffset += delta * ( scrollSpeed + scrollSpeedScale * player.pedalDirection)
-	if scrollOffset >= terrainSizeY:
-		currentBridgeInterval +=1;
-		scrollOffset -= terrainSizeY
-		expand(gameMap)
-		childRemover($Boats)
-		drawMap(gameMap)
-	
-	$Boats.position.y = scrollOffset - terrainSizeY
-	queue_redraw()
-
-
-func spawnBoat(row, col, onRight):
+func spawnBoat(row: int, col: int, onRight: bool) -> void:
 	var boatIns = boat.instantiate()
 	var screenCol = mapWidth - 1 - col if onRight else col
-
-	boatIns.position = Vector2(
-		(screenCol + 0.5) * terrainSizeX,
-		(row + 0.5) * terrainSizeY
-	)
+	boatIns.position = Vector2((screenCol + 0.5) * terrainSizeX, (row + 0.5) * terrainSizeY)
 	boatIns.row = row
 	boatIns.col = col
 	boatIns.body_entered.connect(_onBoatBodyEnter)
 	boatIns.destroyed.connect(_onBoatDestroyed)
 	$Boats.add_child(boatIns)
 
-
-func childRemover(node):
+func childRemover(node: Node) -> void:
 	for child in node.get_children():
 		child.queue_free()
 
 
-func isBlockColor(pos: Vector2,color) -> bool:
-	var x := int(pos.x / terrainSizeX)
-	var y := int((pos.y - scrollOffset + terrainSizeY) / terrainSizeY)
+# ---------- collisions ----------
+# screen position -> (column on screen, row)
+func cellAt(pos: Vector2) -> Vector2i:
+	var x := floori(pos.x / terrainSizeX)
+	var y := floori((pos.y - scrollOffset + terrainSizeY) / terrainSizeY)
+	return Vector2i(x, y)
 
-	if x < 0 or x >= mapWidth or y < 0 or y >= mapHeight:
+func isBlock(pos: Vector2, value: int) -> bool:
+	var cell := cellAt(pos)
+	if cell.x < 0 or cell.x >= mapWidth or cell.y < 0 or cell.y >= mapHeight:
 		return false
-
-	if x >= halfWidth:
-		x = mapWidth - 1 - x
-
-	return gameMap[y][x] == color
-
+	var x := cell.x if cell.x < halfWidth else mapWidth - 1 - cell.x
+	return gameMap[cell.y][x] == value
 
 func _physics_process(_delta: float) -> void:
+	checkJet()
+	checkBullets()
+
+func checkJet() -> void:
 	var h := playerSize / 2.0
-
 	for corner in [Vector2(-h, -h), Vector2(h, -h), Vector2(-h, h), Vector2(h, h)]:
-		if isBlockColor(player.position + corner,0) || isBlockColor(player.position+corner,4):
+		var p: Vector2 = player.position + corner
+		if isBlock(p, MapGenerator.GRASS) or isBlock(p, MapGenerator.BRIDGE):
 			player.die()
-			break
+			return
 
+func checkBullets() -> void:
 	for b in $Bullets.get_children():
-		if isBlockColor(b.position,0) || isBlockColor(b.position,4):
+		if isBlock(b.position, MapGenerator.BRIDGE):
+			destroyBridge(cellAt(b.position).y)
+			b.queue_free()
+		elif isBlock(b.position, MapGenerator.GRASS):
 			b.queue_free()
 
+func destroyBridge(row: int) -> void:
+	for col in halfWidth:
+		if gameMap[row][col] == MapGenerator.BRIDGE:
+			gameMap[row][col] = MapGenerator.WATER
+	Global.checkpoint = generator.bridgeSnapshot
+	drawMap()
 
-func _onPlayerDeath():
+
+# ---------- signals ----------
+func _onPlayerDeath() -> void:
 	get_tree().reload_current_scene.call_deferred()
 
-
-func _onBoatBodyEnter(body):
+func _onBoatBodyEnter(body) -> void:
 	body.die()
 
-
-func _onPlayerShot(pos):
+func _onPlayerShot(pos: Vector2) -> void:
 	var b = bullet.instantiate()
 	b.position = pos
 	$Bullets.add_child(b)
 
-
-func _onBoatDestroyed(row, col):
-	gameMap[row][col] = 1
+func _onBoatDestroyed(row: int, col: int) -> void:
+	gameMap[row][col] = MapGenerator.WATER
