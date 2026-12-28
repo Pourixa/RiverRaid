@@ -61,6 +61,7 @@ func _process(delta: float) -> void:
 	$Boats.position.y = scrollOffset - terrainSizeY
 	queue_redraw()
 
+
 func expand() -> void:
 	for i in range(mapHeight - 1, 0, -1):
 		gameMap[i] = gameMap[i - 1]
@@ -76,6 +77,8 @@ func drawMap() -> void:
 			var color: Color = Color.BLUE
 			if cell == MapGenerator.GRASS:
 				color = Color.GREEN
+			elif cell == MapGenerator.STREET:
+				color = Color.WEB_GRAY
 			elif cell == MapGenerator.BRIDGE:
 				color = Color.GRAY
 
@@ -88,10 +91,12 @@ func drawMap() -> void:
 	terrain_texture.update(terrain_image)
 	queue_redraw()
 
+
 func _draw() -> void:
 	var pos := Vector2(0, scrollOffset - terrainSizeY)
 	var area := Vector2(get_viewport_rect().size.x, mapHeight * terrainSizeY)
 	draw_texture_rect(terrain_texture, Rect2(pos, area), false)
+
 
 func spawnBoat(row: int, col: int, onRight: bool) -> void:
 	var boatIns = boat.instantiate()
@@ -102,6 +107,7 @@ func spawnBoat(row: int, col: int, onRight: bool) -> void:
 	boatIns.body_entered.connect(_onBoatBodyEnter)
 	boatIns.destroyed.connect(_onBoatDestroyed)
 	$Boats.add_child(boatIns)
+
 
 func childRemover(node: Node) -> void:
 	for child in node.get_children():
@@ -115,6 +121,7 @@ func cellAt(pos: Vector2) -> Vector2i:
 	var y := floori((pos.y - scrollOffset + terrainSizeY) / terrainSizeY)
 	return Vector2i(x, y)
 
+
 func isBlock(pos: Vector2, value: int) -> bool:
 	var cell := cellAt(pos)
 	if cell.x < 0 or cell.x >= mapWidth or cell.y < 0 or cell.y >= mapHeight:
@@ -122,31 +129,39 @@ func isBlock(pos: Vector2, value: int) -> bool:
 	var x := cell.x if cell.x < halfWidth else mapWidth - 1 - cell.x
 	return gameMap[cell.y][x] == value
 
+
 func _physics_process(_delta: float) -> void:
 	checkJet()
 	checkBullets()
+
 
 func checkJet() -> void:
 	var h := playerSize / 2.0
 	for corner in [Vector2(-h, -h), Vector2(h, -h), Vector2(-h, h), Vector2(h, h)]:
 		var p: Vector2 = player.position + corner
-		if isBlock(p, MapGenerator.GRASS) or isBlock(p, MapGenerator.BRIDGE):
+		if (
+			isBlock(p, MapGenerator.STREET) or isBlock(p, MapGenerator.GRASS)
+			or isBlock(p, MapGenerator.BRIDGE)
+		):
 			player.die()
 			return
+
 
 func checkBullets() -> void:
 	for b in $Bullets.get_children():
 		if isBlock(b.position, MapGenerator.BRIDGE):
 			destroyBridge(cellAt(b.position).y)
 			b.queue_free()
-		elif isBlock(b.position, MapGenerator.GRASS):
+		elif isBlock(b.position, MapGenerator.STREET) && isBlock(b.position, MapGenerator.GRASS):
 			b.queue_free()
+
 
 func destroyBridge(row: int) -> void:
 	for col in halfWidth:
 		if gameMap[row][col] == MapGenerator.BRIDGE:
 			gameMap[row][col] = MapGenerator.WATER
 	Global.checkpoint = generator.bridgeSnapshot
+
 	drawMap()
 
 
@@ -154,13 +169,16 @@ func destroyBridge(row: int) -> void:
 func _onPlayerDeath() -> void:
 	get_tree().reload_current_scene.call_deferred()
 
+
 func _onBoatBodyEnter(body) -> void:
 	body.die()
+
 
 func _onPlayerShot(pos: Vector2) -> void:
 	var b = bullet.instantiate()
 	b.position = pos
 	$Bullets.add_child(b)
+
 
 func _onBoatDestroyed(row: int, col: int) -> void:
 	gameMap[row][col] = MapGenerator.WATER

@@ -8,6 +8,7 @@ const WATER = 1
 const BOAT_LEFT = 2
 const BOAT_RIGHT = 3
 const BRIDGE = 4
+const STREET = 5
 
 # settings
 const HALF_WIDTH = 32
@@ -17,7 +18,8 @@ const NARROW_SPEED = 1
 const NARROW_CHANCE = 0.3
 const GRANDIR_CHANCE = 0.15
 const BOAT_CHANCE = 0.15
-const ISLAND_CHANCE = 0.5
+const ISLAND_CHANCE = 0.05
+const MIN_CHANNEL = 7
 const BRIDGE_INTERVAL = 100
 const BOAT_MARGIN = 3
 
@@ -26,9 +28,8 @@ const SAVED = [
 	"waterTarget",
 	"isNarrowing",
 	"isGrandir",
-	"isIsland",
-	"islandWidth",
-	"islandRow",
+	"islandSize",
+	"islandRowsLeft",
 	"isBridging",
 	"rowsSinceBridge",
 ]
@@ -42,9 +43,8 @@ var isNarrowing := false
 var isGrandir := false
 
 # island
-var isIsland := false
-var islandWidth := 0
-var islandRow := 0
+var islandSize := 0
+var islandRowsLeft := 0
 
 # bridge
 var isBridging := false
@@ -57,18 +57,22 @@ func startMap(rows: int) -> Array:
 	var map = []
 	for i in rows:
 		map.append(makeLine(waterWidth))
+	var row = map[rows - rows / 2]
+	for i in HALF_WIDTH:
+		if row[i] == GRASS:
+			row[i] = STREET
 	return map
 
 
 func nextLine() -> Array:
-	var before := takeSnapshot()
 	rowsSinceBridge += 1
 	var line = makeLine(waterWidth)
 	narrowManager()
 	islandManager(line)
-	if bridgeManager(line):
-		bridgeSnapshot = before
+	var isBridge = bridgeManager(line)
 	boatManager(line)
+	if isBridge:
+		bridgeSnapshot = takeSnapshot()
 	return line
 
 
@@ -120,41 +124,38 @@ func startWidening() -> void:
 
 
 func islandManager(line: Array) -> void:
-	if isIsland:
-		fillIsland(line)
-	elif MIN_WATER < waterWidth / 2 and rng.randf() < ISLAND_CHANCE:
-		var islandWater = rng.randi_range(MIN_WATER, waterWidth / 2)
-		islandWidth = waterWidth - 2 * islandWater
-		islandRow = 1
-		isIsland = true
-		fillIsland(line)
+	var maxSize = maxi(waterWidth / 2 - MIN_CHANNEL, 0)
 
+	if isBridging:
+		islandRowsLeft = 0
 
-func fillIsland(line: Array) -> void:
-	var size := 0
-	if islandRow <= islandWidth / 2:
-		size = islandRow
-	elif islandRow < islandWidth:
-		size = islandWidth - islandRow
+	if islandSize == 0 and islandRowsLeft == 0:
+		if isBridging or maxSize == 0 or rng.randf() >= ISLAND_CHANCE:
+			return
+		islandRowsLeft = rng.randi_range(15, 40)
+
+	if islandRowsLeft > 0:
+		islandRowsLeft -= 1
+		islandSize = maxi(islandSize + rng.randi_range(-1, 1), 1)
 	else:
-		isIsland = false
-		return
+		islandSize = maxi(islandSize - 1, 0)
 
-	for i in size:
+	islandSize = mini(islandSize, maxSize)
+	for i in islandSize:
 		line[HALF_WIDTH - 1 - i] = GRASS
-	islandRow += 1
 
 
-# returns true if this row became a bridge
 func bridgeManager(line: Array) -> bool:
 	if rowsSinceBridge > BRIDGE_INTERVAL:
 		prepareBridge()
 
-	if not isBridging or isNarrowing:
+	if not isBridging or isNarrowing or islandSize > 0:
 		return false
 
 	for i in HALF_WIDTH:
-		if line[i] == WATER:
+		if line[i] == GRASS:
+			line[i] = STREET
+		elif line[i] == WATER:
 			line[i] = BRIDGE
 	isBridging = false
 	return true
@@ -174,7 +175,7 @@ func boatManager(line: Array) -> void:
 
 	var free: Array[int] = []
 	for i in line.size():
-		if hasRoom(line, i):
+		if line[i] == WATER && hasRoom(line, i):
 			free.append(i)
 
 	if not free.is_empty():
@@ -183,10 +184,11 @@ func boatManager(line: Array) -> void:
 
 
 func hasRoom(line: Array, col: int) -> bool:
-	for i in range(col - BOAT_MARGIN, col + BOAT_MARGIN + 1):
-		if i < 0:
-			return false
-		var x = mini(i, HALF_WIDTH * 2 - 1 - i)
-		if line[x] != WATER:
+	if col - BOAT_MARGIN < 0:
+		return false
+
+	var last = mini(col + BOAT_MARGIN, HALF_WIDTH - 1)
+	for x in range(col - BOAT_MARGIN, last + 1):
+		if line[x] == GRASS:
 			return false
 	return true
