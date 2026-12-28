@@ -19,3 +19,9 @@ texture = ExtResource("1_d82p8")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1769826231]
 shape = SubResource("RectangleShape2D_g7r5y")
 metadata/_edit_lock_ = true
+
+[node name="changeDirection" type="Timer" parent="." unique_id=1567329829]
+wait_time = 0.5
+one_shot = true
+
+[connection signal="timeout" from="changeDirection" to="." method="_on_change_direction_timeout"]
