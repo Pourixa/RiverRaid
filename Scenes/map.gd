@@ -16,6 +16,7 @@ const mapHeight = 15
 var jet: PackedScene = load("res://Scenes/jet.tscn")
 var boat: PackedScene = load("res://Scenes/boat.tscn")
 var bullet: PackedScene = load("res://Scenes/bullet.tscn")
+var fuel: PackedScene = load("res://Scenes/fuel_depot.tscn")
 
 var generator := MapGenerator.new()
 var gameMap := []
@@ -64,6 +65,8 @@ func _process(delta: float) -> void:
 			var cell = gameMap[0][x]
 			if cell == MapGenerator.BOAT_LEFT or cell == MapGenerator.BOAT_RIGHT:
 				spawnBoat(x, cell == MapGenerator.BOAT_RIGHT)
+			if cell == MapGenerator.FUEL_DEPOT_LEFT or cell == MapGenerator.FUEL_DEPOT_RIGHT:
+				spawnFuelDepot(x, cell == MapGenerator.FUEL_DEPOT_RIGHT)
 				gameMap[0][x] = MapGenerator.WATER
 		drawMap()
 
@@ -73,6 +76,10 @@ func _process(delta: float) -> void:
 			b.startMoving = true
 		if b.position.y > get_viewport_rect().size.y + terrainSizeY:
 			b.queue_free()
+	for f in $Fuels.get_children():
+		f.position.y += step
+		if f.position.y > get_viewport_rect().size.y + terrainSizeY:
+			f.queue_free()
 	queue_redraw()
 
 
@@ -111,7 +118,7 @@ func _draw() -> void:
 func spawnBoat(col: int, onRight: bool) -> void:
 	var boatIns = boat.instantiate()
 	var screenCol = mapWidth - 1 - col if onRight else col
-	var y = scrollOffset - terrainSizeY / 2 - $Boats.position.y
+	var y = scrollOffset - terrainSizeY / 2
 	boatIns.position = Vector2((screenCol + 0.5) * terrainSizeX, y)
 	boatIns.maxPos = boatIns.position # stays still by default
 	if generator.rng.randf() < MapGenerator.MOVING_ENEMY:
@@ -123,6 +130,16 @@ func spawnBoat(col: int, onRight: bool) -> void:
 
 	boatIns.body_entered.connect(_onBoatBodyEnter)
 	$Boats.add_child(boatIns)
+
+
+func spawnFuelDepot(col: int, onRight: bool) -> void:
+	var fuelIns = fuel.instantiate()
+	var screenCol = mapWidth - 1 - col if onRight else col
+	var y = scrollOffset - terrainSizeY / 2
+	fuelIns.position = Vector2((screenCol + 0.5) * terrainSizeX, y)
+
+	fuelIns.body_entered.connect(_onFuelBodyEnter)
+	$Fuels.add_child(fuelIns)
 
 
 func isWaterColumn(col: int) -> bool:
@@ -175,7 +192,7 @@ func checkBullets() -> void:
 		if isBlock(b.position, MapGenerator.BRIDGE):
 			destroyBridge(cellAt(b.position).y)
 			b.queue_free()
-		elif isBlock(b.position, MapGenerator.STREET) && isBlock(b.position, MapGenerator.GRASS):
+		elif isBlock(b.position, MapGenerator.STREET) || isBlock(b.position, MapGenerator.GRASS):
 			b.queue_free()
 
 
@@ -203,5 +220,5 @@ func _onPlayerShot(pos: Vector2) -> void:
 	$Bullets.add_child(b)
 
 
-func _onBoatDestroyed(row: int, col: int) -> void:
-	gameMap[row][col] = MapGenerator.WATER
+func _onFuelBodyEnter(body) -> void:
+	body.refuel()

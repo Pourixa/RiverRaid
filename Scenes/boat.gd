@@ -1,9 +1,5 @@
 extends Area2D
 
-signal destroyed(row: int, col: int)
-
-var row: int
-var col: int
 var boatSpeed := 100
 var maxPos: Vector2
 var origPos: Vector2
@@ -14,6 +10,7 @@ var startMoving = false
 func _ready() -> void:
 	origPos = position
 	target = maxPos
+	$Sprite2D.flip_h = target.x < position.x
 
 
 func _physics_process(delta: float) -> void:
@@ -25,8 +22,8 @@ func _physics_process(delta: float) -> void:
 
 func die():
 	queue_free()
-	destroyed.emit(row, col)
 
 
 func _on_change_direction_timeout() -> void:
 	target = origPos if target == maxPos else maxPos
+	$Sprite2D.flip_h = target.x < position.x

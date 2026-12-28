@@ -9,6 +9,8 @@ const BOAT_LEFT = 2
 const BOAT_RIGHT = 3
 const BRIDGE = 4
 const STREET = 5
+const FUEL_DEPOT_LEFT = 6
+const FUEL_DEPOT_RIGHT = 7
 
 # settings
 const HALF_WIDTH = 32
@@ -23,6 +25,7 @@ const ISLAND_CHANCE = 0.05
 const MIN_CHANNEL = 7
 const BRIDGE_INTERVAL = 100
 const BOAT_MARGIN = 3
+const FUEL_CHANCE = 0.1
 
 const SAVED = [
 	"waterWidth",
@@ -71,6 +74,7 @@ func nextLine() -> Array:
 	narrowManager()
 	islandManager(line)
 	var isBridge = bridgeManager(line)
+	fuelManager(line)
 	boatManager(line)
 	if isBridge:
 		bridgeSnapshot = takeSnapshot()
@@ -90,8 +94,21 @@ func restoreSnapshot(data: Dictionary) -> void:
 	for key in SAVED:
 		set(key, data[key])
 
-
 # ---------- row building ----------
+
+
+func fuelManager(line: Array) -> void:
+	if rng.randf() >= FUEL_CHANCE:
+		return
+	var free := findFreeSpaces(line)
+	if free.is_empty():
+		return
+	line[free[rng.randi_range(0, free.size() - 1)]] = rng.randi_range(
+		FUEL_DEPOT_LEFT,
+		FUEL_DEPOT_RIGHT,
+	)
+
+
 func makeLine(waters: int) -> Array:
 	var line = []
 	line.resize(HALF_WIDTH)
@@ -170,15 +187,18 @@ func prepareBridge() -> void:
 	rowsSinceBridge = 0
 
 
-func boatManager(line: Array) -> void:
-	if rng.randf() >= BOAT_CHANCE:
-		return
-
+func findFreeSpaces(line: Array) -> Array[int]:
 	var free: Array[int] = []
 	for i in line.size():
 		if line[i] == WATER && hasRoom(line, i):
 			free.append(i)
+	return free
 
+
+func boatManager(line: Array) -> void:
+	if rng.randf() >= BOAT_CHANCE:
+		return
+	var free := findFreeSpaces(line)
 	if not free.is_empty():
 		var x = free[rng.randi_range(0, free.size() - 1)]
 		line[x] = rng.randi_range(BOAT_LEFT, BOAT_RIGHT)
