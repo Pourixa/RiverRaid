@@ -7,7 +7,7 @@ size = Vector2(100, 25)
 
 [node name="FuelDepot" type="Area2D" unique_id=320241619]
 collision_layer = 2
-collision_mask = 12
+collision_mask = 4
 script = ExtResource("1_8jnpt")
 
 [node name="ColorRect" type="ColorRect" parent="." unique_id=683394079]
@@ -26,3 +26,5 @@ grow_vertical = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1769826231]
 position = Vector2(0, 0.5)
 shape = SubResource("RectangleShape2D_ci6au")
+
+[connection signal="body_entered" from="." to="." method="_on_body_entered"]

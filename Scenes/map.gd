@@ -12,7 +12,7 @@ const playerSize = 50
 const halfWidth = MapGenerator.HALF_WIDTH
 const mapWidth = halfWidth * 2
 const mapHeight = 15
-
+const needlePosX = 290.0
 var jet: PackedScene = load("res://Scenes/jet.tscn")
 var boat: PackedScene = load("res://Scenes/boat.tscn")
 var bullet: PackedScene = load("res://Scenes/bullet.tscn")
@@ -57,6 +57,8 @@ func _process(delta: float) -> void:
 	var target = (scrollSpeed + pedalSpeed * player.pedalDirection)
 	currentSpeed = lerp(currentSpeed, target, 0.1)
 	var step = currentSpeed * delta
+	player.burnFuel(step)
+	$UI/Control/ColorRect2.position.x = lerp(0.0, needlePosX, player.fuel / player.maxCap)
 	scrollOffset += step
 	if scrollOffset >= terrainSizeY:
 		scrollOffset -= terrainSizeY
@@ -69,7 +71,6 @@ func _process(delta: float) -> void:
 				spawnFuelDepot(x, cell == MapGenerator.FUEL_DEPOT_RIGHT)
 				gameMap[0][x] = MapGenerator.WATER
 		drawMap()
-
 	for b in $Boats.get_children():
 		b.position.y += step
 		if player.position.y - b.position.y <= terrainSizeY * 4:
@@ -136,9 +137,8 @@ func spawnFuelDepot(col: int, onRight: bool) -> void:
 	var fuelIns = fuel.instantiate()
 	var screenCol = mapWidth - 1 - col if onRight else col
 	var y = scrollOffset - terrainSizeY / 2
+	fuelIns.fuel = (generator.rng.randi_range(fuelIns.minAmount, fuelIns.maxCap))
 	fuelIns.position = Vector2((screenCol + 0.5) * terrainSizeX, y)
-
-	fuelIns.body_entered.connect(_onFuelBodyEnter)
 	$Fuels.add_child(fuelIns)
 
 
@@ -218,7 +218,3 @@ func _onPlayerShot(pos: Vector2) -> void:
 	var b = bullet.instantiate()
 	b.position = pos
 	$Bullets.add_child(b)
-
-
-func _onFuelBodyEnter(body) -> void:
-	body.refuel()
