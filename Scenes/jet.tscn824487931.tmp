@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://bpa686jknusfm"]
+
+[ext_resource type="Script" uid="uid://ewn1pgjck56k" path="res://Scenes/jet.gd" id="1_lbw7d"]
+[ext_resource type="Texture2D" uid="uid://8g0h6jwk58ch" path="res://icon.svg" id="1_yq2jj"]
+[ext_resource type="Texture2D" uid="uid://cdkaw5lxwqecx" path="res://Sprites/jet.png" id="3_t0ain"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ci6au"]
+size = Vector2(50, 50)
+
+[node name="Jet" type="CharacterBody2D" unique_id=1180323866]
+collision_layer = 4
+collision_mask = 3
+script = ExtResource("1_lbw7d")
+
+[node name="TextureRect" type="TextureRect" parent="." unique_id=44310903]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -25.0
+offset_top = -25.0
+offset_right = 25.0
+offset_bottom = 25.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("1_yq2jj")
+expand_mode = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1534255985]
+shape = SubResource("RectangleShape2D_ci6au")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1480020482]
+position = Vector2(2.000002, 2.000002)
+scale = Vector2(0.10546876, 0.10546876)
+texture = ExtResource("3_t0ain")

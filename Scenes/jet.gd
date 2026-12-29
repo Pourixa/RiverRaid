@@ -2,15 +2,20 @@ extends CharacterBody2D
 
 var speed: float
 var direction
-var maxSpeed = 700
+const maxSpeed = 700
 var pedalDirection = 0
 signal died
 signal shot
+var fuel = 7500
+const fuelCost = 70 # per 1000 pixel
 
 
 func _physics_process(delta: float) -> void:
 	direction = Input.get_axis("left", "right")
 	pedalDirection = Input.get_axis("brake", "thrust")
+	if (fuel <= 0):
+		die()
+	fuel -= (fuelCost * abs(speed)) / 1000
 	speed = lerp(speed, direction * maxSpeed, .1)
 	velocity = Vector2(speed, 0)
 	move_and_slide()
