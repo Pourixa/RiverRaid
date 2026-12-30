@@ -217,4 +217,5 @@ func _onBoatBodyEnter(body) -> void:
 func _onPlayerShot(pos: Vector2) -> void:
 	var b = bullet.instantiate()
 	b.position = pos
+	b.scoreUpdate.connect($UI._updateScore)
 	$Bullets.add_child(b)

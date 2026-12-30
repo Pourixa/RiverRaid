@@ -5,6 +5,7 @@ var maxPos: Vector2
 var origPos: Vector2
 var target
 var startMoving = false
+const SCORE = 100
 
 
 func _ready() -> void:

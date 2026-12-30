@@ -1,18 +1,20 @@
 extends Area2D
 
-
-
 @export var radius := 2.0
-@export var height := 10.0  # total height, including the round ends
+@export var height := 10.0 # total height, including the round ends
 
 const yTransfom = 4.5
 
 @export var speed := 600.0
 
+signal scoreUpdate
+
+
 func _physics_process(delta: float) -> void:
 	position.y -= speed * delta
 	if position.y < 0:
 		queue_free()
+
 
 func _draw() -> void:
 	var half := height / 2 - radius
@@ -22,5 +24,7 @@ func _draw() -> void:
 
 
 func _on_area_entered(area: Area2D) -> void:
-	area.die() 
+	area.die()
+	Global.score += area.SCORE
+	scoreUpdate.emit()
 	queue_free()

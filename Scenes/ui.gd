@@ -9,3 +9,8 @@ func _ready() -> void:
 		var heart = TextureRect.new()
 		heart.texture = heartTexture
 		$HBoxContainer.add_child(heart)
+	$MarginContainer/Label.text = str(Global.score)
+
+
+func _updateScore():
+	$MarginContainer/Label.text = str(Global.score)
