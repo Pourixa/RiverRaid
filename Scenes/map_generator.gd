@@ -17,15 +17,18 @@ const HALF_WIDTH = 32
 const MIN_WATER = 15
 const START_WIDTH = 50
 const NARROW_SPEED = 1
-const NARROW_CHANCE = 0.3
-const GRANDIR_CHANCE = 0.15
-const BOAT_CHANCE = 0.15
-const MOVING_ENEMY = 0.2
-const ISLAND_CHANCE = 0.05
-const MIN_CHANNEL = 7
-const BRIDGE_INTERVAL = 100
-const BOAT_MARGIN = 3
-const FUEL_CHANCE = 0.1
+static var NARROW_CHANCE = 0.1
+static var GRANDIR_CHANCE = 0.02
+static var BOAT_CHANCE = 0.1
+static var MOVING_ENEMY = 0.2
+static var ISLAND_CHANCE = 0.01
+static var MIN_CHANNEL = 7
+static var BRIDGE_INTERVAL = 100
+static var BOAT_MARGIN = 3
+static var FUEL_CHANCE = 0.1
+
+const SCORE_DIFFICULTY_INCREASE_RATIO = 100000
+const SCORE_BRIDGE_INCREASE_RATIO = 1000
 
 const SAVED = [
 	"waterWidth",
@@ -68,7 +71,19 @@ func startMap(rows: int) -> Array:
 	return map
 
 
+func applyDifficulty() -> void:
+	var bonus = Global.score / 100000.0
+	NARROW_CHANCE = minf(NARROW_CHANCE + bonus, 0.4)
+	BOAT_CHANCE = minf(BOAT_CHANCE + bonus, 0.35)
+	MOVING_ENEMY = minf(MOVING_ENEMY + bonus, 0.8)
+	ISLAND_CHANCE = minf(ISLAND_CHANCE + bonus, 0.05)
+	BRIDGE_INTERVAL = mini(100 + Global.score / 1000, 200)
+	GRANDIR_CHANCE = maxf(GRANDIR_CHANCE - bonus, 0.01)
+	FUEL_CHANCE = maxf(FUEL_CHANCE - bonus, 0.03)
+
+
 func nextLine() -> Array:
+	applyDifficulty()
 	rowsSinceBridge += 1
 	var line = makeLine(waterWidth)
 	narrowManager()

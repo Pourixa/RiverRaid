@@ -124,7 +124,7 @@ func spawnBoat(col: int, onRight: bool) -> void:
 	var y = scrollOffset - terrainSizeY / 2
 	boatIns.position = Vector2((screenCol + 0.5) * terrainSizeX, y)
 	boatIns.maxPos = boatIns.position # stays still by default
-	if generator.rng.randf() < MapGenerator.MOVING_ENEMY:
+	if generator.rng.randf() < generator.MOVING_ENEMY:
 		var direction = 1 if generator.rng.randf() > 0.5 else -1
 		var target = screenCol
 		while isWaterColumn(target + direction * MapGenerator.BOAT_MARGIN):
@@ -212,6 +212,9 @@ func destroyBridge(row: int) -> void:
 # ---------- signals ----------
 func _onPlayerDeath() -> void:
 	if Global.HP <= 0:
+		for c in $Bullets.get_children():
+			c.queue_free()
+
 		var VBox = VBoxContainer.new()
 		var gameOverText = Label.new()
 		gameOverText.text = "GAME OVER"
