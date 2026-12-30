@@ -39,7 +39,7 @@ func _ready() -> void:
 	terrainSizeX = window.size.x / mapWidth
 	terrainSizeY = window.size.y / (mapHeight - 1)
 
-	generator.rng.seed = randomSeed
+	#generator.rng.seed = randomSeed
 	if not Global.checkpoint.is_empty():
 		generator.restoreSnapshot(Global.checkpoint)
 	gameMap = generator.startMap(mapHeight)
@@ -54,6 +54,8 @@ func _ready() -> void:
 
 # ---------- scrolling ----------
 func _process(delta: float) -> void:
+	if !is_instance_valid(player):
+		return
 	var target = (scrollSpeed + pedalSpeed * player.pedalDirection)
 	currentSpeed = lerp(currentSpeed, target, 0.1)
 	var step = currentSpeed * delta
@@ -171,6 +173,8 @@ func isBlock(pos: Vector2, value: int) -> bool:
 
 
 func _physics_process(_delta: float) -> void:
+	if !is_instance_valid(player):
+		return
 	checkJet()
 	checkBullets()
 
@@ -207,7 +211,30 @@ func destroyBridge(row: int) -> void:
 
 # ---------- signals ----------
 func _onPlayerDeath() -> void:
+	if Global.HP <= 0:
+		var VBox = VBoxContainer.new()
+		var gameOverText = Label.new()
+		gameOverText.text = "GAME OVER"
+		gameOverText.add_theme_font_size_override("font_size", 72)
+		gameOverText.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var pressR = Label.new()
+		pressR.text = "PRESS SPACE TO RESTART"
+		pressR.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		VBox.add_child(gameOverText)
+		VBox.add_child(pressR)
+		$UI.remove_child($UI/HBoxContainer)
+		var center := CenterContainer.new()
+		center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		center.add_child(VBox)
+		$UI.add_child(center)
+		return
 	get_tree().reload_current_scene.call_deferred()
+
+
+func _input(event: InputEvent) -> void:
+	if !is_instance_valid(player) && event.is_action_pressed("shoot"):
+		restartWholeGame()
+		get_tree().reload_current_scene.call_deferred()
 
 
 func _onBoatBodyEnter(body) -> void:
@@ -219,3 +246,9 @@ func _onPlayerShot(pos: Vector2) -> void:
 	b.position = pos
 	b.scoreUpdate.connect($UI._updateScore)
 	$Bullets.add_child(b)
+
+
+func restartWholeGame():
+	Global.score = 0
+	Global.checkpoint = { }
+	Global.HP = 5

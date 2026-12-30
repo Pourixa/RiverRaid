@@ -5,6 +5,9 @@
 
 [node name="Map" type="Node2D" unique_id=543005726]
 script = ExtResource("1_ci6au")
+randomSeed = null
+scrollSpeed = null
+pedalSpeed = null
 
 [node name="mapUpdateTimer" type="Timer" parent="." unique_id=290246789]
 wait_time = 0.5
