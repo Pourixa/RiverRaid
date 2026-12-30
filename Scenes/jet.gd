@@ -26,6 +26,7 @@ func burnFuel(distance: float) -> void:
 
 
 func die():
+	Global.HP -= 1
 	queue_free()
 	died.emit()
 
