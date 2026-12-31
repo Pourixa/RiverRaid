@@ -19,7 +19,7 @@ const START_WIDTH = 50
 const NARROW_SPEED = 1
 static var NARROW_CHANCE = 0.1
 static var GRANDIR_CHANCE = 0.02
-static var BOAT_CHANCE = 0.1
+static var BOAT_CHANCE = 0.05
 static var MOVING_ENEMY = 0.2
 static var ISLAND_CHANCE = 0.01
 static var MIN_CHANNEL = 7
@@ -166,7 +166,6 @@ func islandManager(line: Array) -> void:
 		if isBridging or maxSize == 0 or rng.randf() >= ISLAND_CHANCE:
 			return
 		islandRowsLeft = rng.randi_range(15, 40)
-
 	if islandRowsLeft > 0:
 		islandRowsLeft -= 1
 		islandSize = maxi(islandSize + rng.randi_range(-1, 1), 1)

@@ -10,9 +10,21 @@ var fuel := 7500.0
 const maxCap := 7500.0
 const fuelCost = 200 # per 1000 pixel
 
+var turnTexture = load("res://Sprites/bankLeftJet.png")
+var straightTexture = load("res://Sprites/straightJet.png")
+
 
 func _physics_process(delta: float) -> void:
 	direction = Input.get_axis("left", "right")
+	if direction < 0:
+		$Sprite2D.texture = turnTexture
+		$Sprite2D.flip_h = true
+	elif direction > 0:
+		$Sprite2D.texture = turnTexture
+		$Sprite2D.flip_h = false
+	else:
+		$Sprite2D.texture = straightTexture
+
 	pedalDirection = Input.get_axis("brake", "thrust")
 	if (fuel <= 0):
 		die()

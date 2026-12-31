@@ -1,7 +1,7 @@
 extends Node2D
 # Draws, scrolls, spawns and checks collisions
 
-@export var randomSeed = 123
+@export var randomSeed = 6985
 
 @export_group("Scrolling")
 @export var scrollSpeed := 500.0
@@ -39,7 +39,7 @@ func _ready() -> void:
 	terrainSizeX = window.size.x / mapWidth
 	terrainSizeY = window.size.y / (mapHeight - 1)
 
-	#generator.rng.seed = randomSeed
+	generator.rng.seed = randomSeed
 	if not Global.checkpoint.is_empty():
 		generator.restoreSnapshot(Global.checkpoint)
 	gameMap = generator.startMap(mapHeight)
