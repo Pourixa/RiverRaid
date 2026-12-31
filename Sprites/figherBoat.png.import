@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://crt0000yxqndo"
-path="res://.godot/imported/boat.png-2dac4dc1367d5110547b56faa5c7ca43.ctex"
+uid="uid://1r48203xdiks"
+path="res://.godot/imported/figherBoat.png-b85ffaad46b867d6eb0440e34a1fbc42.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Sprites/boat.png"
-dest_files=["res://.godot/imported/boat.png-2dac4dc1367d5110547b56faa5c7ca43.ctex"]
+source_file="res://Sprites/figherBoat.png"
+dest_files=["res://.godot/imported/figherBoat.png-b85ffaad46b867d6eb0440e34a1fbc42.ctex"]
 
 [params]
 

@@ -1,10 +1,10 @@
 [gd_scene format=3 uid="uid://fe8ctkn5ex60"]
 
-[ext_resource type="Texture2D" uid="uid://crt0000yxqndo" path="res://Sprites/boat.png" id="1_d82p8"]
 [ext_resource type="Script" uid="uid://b3r0vrhjrnneo" path="res://Scenes/boat.gd" id="1_g7r5y"]
+[ext_resource type="Texture2D" uid="uid://1r48203xdiks" path="res://Sprites/figherBoat.png" id="2_g7r5y"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_g7r5y"]
-size = Vector2(50, 50)
+size = Vector2(48, 48)
 
 [node name="Boat" type="Area2D" unique_id=320241619]
 collision_layer = 2
@@ -13,8 +13,7 @@ script = ExtResource("1_g7r5y")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1732672403]
 position = Vector2(8.34465e-07, -4.4703484e-07)
-scale = Vector2(0.109375, 0.10937501)
-texture = ExtResource("1_d82p8")
+texture = ExtResource("2_g7r5y")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1769826231]
 shape = SubResource("RectangleShape2D_g7r5y")
