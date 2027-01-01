@@ -20,6 +20,8 @@ var helicopter: PackedScene = load("res://Scenes/helicopter.tscn")
 var bullet: PackedScene = load("res://Scenes/bullet.tscn")
 var fuel: PackedScene = load("res://Scenes/fuel_depot.tscn")
 var explosion: PackedScene = preload("res://Scenes/explosion.tscn")
+var streetTexture: Texture = preload("res://Sprites/street.png")
+var bridgeTexture: Texture = preload("res://Sprites/bridge.png")
 # 0: light , 1 : dark , 2 : sand
 const lightDecorations = [
 	preload("res://Textures/treeLight.png"),
@@ -91,20 +93,6 @@ func _process(delta: float) -> void:
 
 	scrollOffset += step
 
-	if scrollOffset >= terrainSizeY:
-		scrollOffset -= terrainSizeY
-		expand()
-		for x in halfWidth:
-			var cell = gameMap[0][x]
-			if cell == MapGenerator.BOAT_LEFT or cell == MapGenerator.BOAT_RIGHT:
-				spawnBoat(x, cell == MapGenerator.BOAT_RIGHT)
-			if cell == MapGenerator.HELICOPTER_LEFT or cell == MapGenerator.HELICOPTER_RIGHT:
-				spawnHelicopter(x, cell == MapGenerator.HELICOPTER_RIGHT)
-			if cell == MapGenerator.FUEL_DEPOT_LEFT or cell == MapGenerator.FUEL_DEPOT_RIGHT:
-				spawnFuelDepot(x, cell == MapGenerator.FUEL_DEPOT_RIGHT)
-				gameMap[0][x] = MapGenerator.WATER
-		spawnJet()
-		drawMap()
 	for b in $Boats.get_children():
 		b.position.y += step
 		if player.position.y - b.position.y <= terrainSizeY * 4:
@@ -127,6 +115,25 @@ func _process(delta: float) -> void:
 		f.position.y += step
 		if f.position.y > get_viewport_rect().size.y + terrainSizeY:
 			f.queue_free()
+	for f in $BridgeDecor.get_children():
+		f.position.y += step
+		if f.position.y > get_viewport_rect().size.y + terrainSizeY:
+			f.queue_free()
+
+	if scrollOffset >= terrainSizeY:
+		scrollOffset -= terrainSizeY
+		expand()
+		for x in halfWidth:
+			var cell = gameMap[0][x]
+			if cell == MapGenerator.BOAT_LEFT or cell == MapGenerator.BOAT_RIGHT:
+				spawnBoat(x, cell == MapGenerator.BOAT_RIGHT)
+			if cell == MapGenerator.HELICOPTER_LEFT or cell == MapGenerator.HELICOPTER_RIGHT:
+				spawnHelicopter(x, cell == MapGenerator.HELICOPTER_RIGHT)
+			if cell == MapGenerator.FUEL_DEPOT_LEFT or cell == MapGenerator.FUEL_DEPOT_RIGHT:
+				spawnFuelDepot(x, cell == MapGenerator.FUEL_DEPOT_RIGHT)
+				gameMap[0][x] = MapGenerator.WATER
+		spawnJet()
+		drawMap()
 	queue_redraw()
 
 
@@ -295,7 +302,8 @@ func destroyBridge(row: int) -> void:
 		if gameMap[row][col] == MapGenerator.BRIDGE:
 			gameMap[row][col] = MapGenerator.WATER
 	Global.checkpoint = generator.bridgeSnapshot
-
+	for d in $BridgeDecor.get_children():
+		d.queue_free()
 	drawMap()
 
 
@@ -306,11 +314,9 @@ func _onPlayerDeath() -> void:
 	s.finished.connect(s.queue_free)
 	$Particles.add_child(s)
 	s.emitting = true
-	await get_tree().create_timer(1.5).timeout
+	for c in $Bullets.get_children():
+		c.queue_free()
 	if Global.HP <= 0:
-		for c in $Bullets.get_children():
-			c.queue_free()
-
 		var VBox = VBoxContainer.new()
 		var gameOverText = Label.new()
 		gameOverText.text = "GAME OVER"
@@ -327,11 +333,12 @@ func _onPlayerDeath() -> void:
 		center.add_child(VBox)
 		$UI.add_child(center)
 		return
+	await get_tree().create_timer(1).timeout
 	get_tree().reload_current_scene.call_deferred()
 
 
 func _input(event: InputEvent) -> void:
-	if !is_instance_valid(player) && event.is_action_pressed("shoot"):
+	if Global.HP <= 0 && !is_instance_valid(player) && event.is_action_pressed("shoot"):
 		restartWholeGame()
 		get_tree().reload_current_scene.call_deferred()
 
@@ -356,9 +363,28 @@ func restartWholeGame():
 
 func spawnDecor(row: int) -> void:
 	if gameMap[row][0] == MapGenerator.STREET:
-		var s := Sprite2D.new()
 		for x in halfWidth:
-
+			if gameMap[row][x] == MapGenerator.STREET:
+				for col in [x, mapWidth - 1 - x]:
+					var s := Sprite2D.new()
+					s.texture = streetTexture
+					s.position = Vector2(
+						(col + 0.5) * terrainSizeX,
+						scrollOffset + (row - 0.5) * terrainSizeY,
+					)
+					s.scale = Vector2(terrainSizeX / 16, terrainSizeY / 16)
+					$Decor.add_child(s)
+			elif gameMap[row][x] == MapGenerator.BRIDGE:
+				for col in [x, mapWidth - 1 - x]:
+					var s := Sprite2D.new()
+					s.texture = bridgeTexture
+					s.position = Vector2(
+						(col + 0.5) * terrainSizeX,
+						scrollOffset + (row - 0.5) * terrainSizeY,
+					)
+					s.scale = Vector2(terrainSizeX / 16, terrainSizeY / 16)
+					$BridgeDecor.add_child(s)
+		return
 	for x in halfWidth - 2:
 		# grass here and 2 cells further, so nothing hangs over the water
 		if (
