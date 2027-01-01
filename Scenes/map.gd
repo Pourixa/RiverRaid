@@ -31,6 +31,12 @@ const darkDecorations = [
 	preload("res://Textures/bushDark.png"),
 ]
 
+const desertDecorations = [
+	preload("res://Textures/treeDesert.png"),
+	preload("res://Textures/rock.png"),
+	preload("res://Textures/bushDesert.png"),
+]
+
 var generator := MapGenerator.new()
 var gameMap := []
 var player
@@ -305,6 +311,10 @@ func spawnDecor(row: int) -> void:
 			elif generator.sections[row] == 1:
 				s.texture = darkDecorations[
 					generator.rng.randi_range(0, darkDecorations.size() - 1)
+				]
+			elif generator.sections[row] == 2:
+				s.texture = desertDecorations[
+					generator.rng.randi_range(0, desertDecorations.size() - 1)
 				]
 			s.position = Vector2(
 				(col + 0.5) * terrainSizeX,
