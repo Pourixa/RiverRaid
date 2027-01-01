@@ -14,6 +14,7 @@ const mapWidth = halfWidth * 2
 const mapHeight = 15
 const needlePosX = 290.0
 var jet: PackedScene = load("res://Scenes/jet.tscn")
+var enemyJet: PackedScene = load("res://Scenes/enemy_jet.tscn")
 var boat: PackedScene = load("res://Scenes/boat.tscn")
 var helicopter: PackedScene = load("res://Scenes/helicopter.tscn")
 var bullet: PackedScene = load("res://Scenes/bullet.tscn")
@@ -102,6 +103,7 @@ func _process(delta: float) -> void:
 			if cell == MapGenerator.FUEL_DEPOT_LEFT or cell == MapGenerator.FUEL_DEPOT_RIGHT:
 				spawnFuelDepot(x, cell == MapGenerator.FUEL_DEPOT_RIGHT)
 				gameMap[0][x] = MapGenerator.WATER
+		spawnJet()
 		drawMap()
 	for b in $Boats.get_children():
 		b.position.y += step
@@ -109,6 +111,10 @@ func _process(delta: float) -> void:
 			b.startMoving = true
 		if b.position.y > get_viewport_rect().size.y + terrainSizeY:
 			b.queue_free()
+	for j in $Jets.get_children():
+		j.position.y += step
+		if j.position.y > get_viewport_rect().size.y + terrainSizeY:
+			j.queue_free()
 	for d in $Decor.get_children():
 		d.position.y += step
 		if d.position.y > get_viewport_rect().size.y + terrainSizeY:
@@ -118,6 +124,27 @@ func _process(delta: float) -> void:
 		if f.position.y > get_viewport_rect().size.y + terrainSizeY:
 			f.queue_free()
 	queue_redraw()
+
+
+func spawnJet():
+	if not generator.sinceLastJet >= generator.JET_INTERVAL:
+		print(generator.sinceLastJet)
+		return
+		# 0:left , 1 :right
+	var startPos = generator.rng.randi_range(0, 1)
+	var jetIns = enemyJet.instantiate()
+	var maxX = get_viewport_rect().size.x + 47.5
+	if startPos == 0:
+		jetIns.position.x = -47.5
+		jetIns.position.y = 0.5
+		jetIns.target = Vector2(maxX, 0.5)
+	elif startPos == 1:
+		jetIns.position.x = maxX
+		jetIns.position.y = 0.5
+		jetIns.target = Vector2(0, 0.5)
+	jetIns.body_entered.connect(_onBoatBodyEnter)
+	generator.sinceLastJet = 0
+	$Jets.add_child(jetIns)
 
 
 func expand() -> void:
@@ -165,7 +192,7 @@ func spawnBoat(col: int, onRight: bool) -> void:
 	if generator.rng.randf() < generator.MOVING_ENEMY:
 		var direction = 1 if generator.rng.randf() > 0.5 else -1
 		var target = screenCol
-		while isWaterColumn(target + direction * MapGenerator.BOAT_MARGIN):
+		while isWaterColumn(target + direction * generator.BOAT_MARGIN):
 			target += direction
 		boatIns.maxPos.x = (target + 0.5) * terrainSizeX
 
@@ -182,12 +209,11 @@ func spawnHelicopter(col: int, onRight: bool) -> void:
 	if generator.rng.randf() < generator.MOVING_ENEMY:
 		var direction = 1 if generator.rng.randf() > 0.5 else -1
 		var target = screenCol
-		while isWaterColumn(target + direction * MapGenerator.BOAT_MARGIN):
+		while isWaterColumn(target + direction * generator.BOAT_MARGIN):
 			target += direction
 		helicopterIns.maxPos.x = (target + 0.5) * terrainSizeX
 
 	helicopterIns.body_entered.connect(_onBoatBodyEnter)
-	helicopterIns
 	$Boats.add_child(helicopterIns)
 
 

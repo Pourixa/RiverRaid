@@ -19,16 +19,17 @@ const HALF_WIDTH = 32
 const MIN_WATER = 15
 const START_WIDTH = 50
 const NARROW_SPEED = 1
-static var NARROW_CHANCE = 0.1
-static var GRANDIR_CHANCE = 0.02
-static var BOAT_CHANCE = 0.05
-static var HELICOPTER_CHANCE = 0.03
-static var MOVING_ENEMY = 0.2
-static var ISLAND_CHANCE = 0.01
-static var MIN_CHANNEL = 7
-static var BRIDGE_INTERVAL = 100
-static var BOAT_MARGIN = 3
-static var FUEL_CHANCE = 0.1
+var NARROW_CHANCE = 0.1
+var GRANDIR_CHANCE = 0.02
+var BOAT_CHANCE = 0.05
+var HELICOPTER_CHANCE = 0.03
+static var JET_INTERVAL = 1000
+var MOVING_ENEMY = 0.2
+var ISLAND_CHANCE = 0.01
+var MIN_CHANNEL = 7
+var BRIDGE_INTERVAL = 100
+var BOAT_MARGIN = 3
+var FUEL_CHANCE = 0.1
 
 static var sections := []
 const GRASS_COLORS = [
@@ -69,6 +70,9 @@ var isBridging := false
 var rowsSinceBridge := 0
 var bridgeSnapshot := { } # state just before the last bridge row
 
+#jet
+var sinceLastJet = 0
+
 
 # ---------- public ----------
 func startMap(rows: int) -> Array:
@@ -84,9 +88,10 @@ func startMap(rows: int) -> Array:
 
 func applyDifficulty() -> void:
 	var bonus = Global.score / 100000.0
-	NARROW_CHANCE = minf(NARROW_CHANCE + bonus, 0.4)
-	BOAT_CHANCE = minf(BOAT_CHANCE + bonus, 0.35)
-	HELICOPTER_CHANCE = minf(BOAT_CHANCE + bonus, 0.30)
+	NARROW_CHANCE = minf(NARROW_CHANCE + bonus, 0.2)
+	BOAT_CHANCE = minf(BOAT_CHANCE + bonus, 0.15)
+	HELICOPTER_CHANCE = minf(HELICOPTER_CHANCE + bonus, 0.15)
+	JET_INTERVAL = maxi(JET_INTERVAL - bonus, 10)
 	MOVING_ENEMY = minf(MOVING_ENEMY + bonus, 0.8)
 	ISLAND_CHANCE = minf(ISLAND_CHANCE + bonus, 0.05)
 	BRIDGE_INTERVAL = mini(100 + Global.score / 1000, 200)
@@ -97,6 +102,7 @@ func applyDifficulty() -> void:
 func nextLine() -> Array:
 	applyDifficulty()
 	rowsSinceBridge += 1
+	sinceLastJet += 1
 	var line = makeLine(waterWidth)
 	narrowManager()
 	islandManager(line)
