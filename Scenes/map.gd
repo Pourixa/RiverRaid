@@ -128,7 +128,6 @@ func _process(delta: float) -> void:
 
 func spawnJet():
 	if not generator.sinceLastJet >= generator.JET_INTERVAL:
-		print(generator.sinceLastJet)
 		return
 		# 0:left , 1 :right
 	var startPos = generator.rng.randi_range(0, 1)

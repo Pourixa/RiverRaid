@@ -12,20 +12,32 @@ const fuelCost = 200 # per 1000 pixel
 
 var turnTexture = load("res://Sprites/bankLeftJet.png")
 var straightTexture = load("res://Sprites/straightJet.png")
+var thrustTexuture = load("res://Particles/engineThrust.png")
+var idleTexuture = load("res://Particles/engineIdle.png")
+var brakeTexture = load("res://Particles/engineBrake.png")
 
 
 func _physics_process(delta: float) -> void:
 	direction = Input.get_axis("left", "right")
 	if direction < 0:
 		$Sprite2D.texture = turnTexture
+		$engine.visible = false
 		$Sprite2D.flip_h = true
 	elif direction > 0:
 		$Sprite2D.texture = turnTexture
+		$engine.visible = false
 		$Sprite2D.flip_h = false
 	else:
+		$engine.visible = true
 		$Sprite2D.texture = straightTexture
 
 	pedalDirection = Input.get_axis("brake", "thrust")
+	if (pedalDirection > 0):
+		$engine.texture = thrustTexuture
+	elif (pedalDirection < 0):
+		$engine.texture = brakeTexture
+	else:
+		$engine.texture = idleTexuture
 	if (fuel <= 0):
 		die()
 	speed = lerp(speed, direction * maxSpeed, .1)
