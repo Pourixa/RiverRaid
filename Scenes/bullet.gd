@@ -8,6 +8,7 @@ const yTransfom = 4.5
 @export var speed := 600.0
 
 signal scoreUpdate
+signal bulletExplosion(pos)
 
 
 func _physics_process(delta: float) -> void:
@@ -27,4 +28,5 @@ func _on_area_entered(area: Area2D) -> void:
 	area.die()
 	Global.score += area.SCORE
 	scoreUpdate.emit()
+	bulletExplosion.emit(position)
 	queue_free()

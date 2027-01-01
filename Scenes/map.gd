@@ -123,6 +123,10 @@ func _process(delta: float) -> void:
 		f.position.y += step
 		if f.position.y > get_viewport_rect().size.y + terrainSizeY:
 			f.queue_free()
+	for f in $Particles.get_children():
+		f.position.y += step
+		if f.position.y > get_viewport_rect().size.y + terrainSizeY:
+			f.queue_free()
 	queue_redraw()
 
 
@@ -276,6 +280,11 @@ func checkBullets() -> void:
 	for b in $Bullets.get_children():
 		if isBlock(b.position, MapGenerator.BRIDGE):
 			destroyBridge(cellAt(b.position).y)
+			var s = explosion.instantiate()
+			s.position = b.position
+			s.finished.connect(s.queue_free)
+			$Particles.add_child(s)
+			s.emitting = true
 			b.queue_free()
 		elif isBlock(b.position, MapGenerator.STREET) || isBlock(b.position, MapGenerator.GRASS):
 			b.queue_free()
@@ -295,7 +304,7 @@ func _onPlayerDeath() -> void:
 	var s = explosion.instantiate()
 	s.position = player.position
 	s.finished.connect(s.queue_free)
-	add_child(s)
+	$Particles.add_child(s)
 	s.emitting = true
 	await get_tree().create_timer(1.5).timeout
 	if Global.HP <= 0:
@@ -335,6 +344,7 @@ func _onPlayerShot(pos: Vector2) -> void:
 	var b = bullet.instantiate()
 	b.position = pos
 	b.scoreUpdate.connect($UI._updateScore)
+	b.bulletExplosion.connect(_onBulletExplosion)
 	$Bullets.add_child(b)
 
 
@@ -345,6 +355,10 @@ func restartWholeGame():
 
 
 func spawnDecor(row: int) -> void:
+	if gameMap[row][0] == MapGenerator.STREET:
+		var s := Sprite2D.new()
+		for x in halfWidth:
+
 	for x in halfWidth - 2:
 		# grass here and 2 cells further, so nothing hangs over the water
 		if (
@@ -374,3 +388,11 @@ func spawnDecor(row: int) -> void:
 			)
 			s.scale = Vector2(3, 3)
 			$Decor.add_child(s)
+
+
+func _onBulletExplosion(pos):
+	var s = explosion.instantiate()
+	s.position = pos
+	s.finished.connect(s.queue_free)
+	$Particles.add_child(s)
+	s.emitting = true
