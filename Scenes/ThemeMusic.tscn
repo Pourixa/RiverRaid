@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://c5nmdx2j0lw80"]
+
+[ext_resource type="AudioStream" uid="uid://s3n1kihibp7n" path="res://Music/Jet.wav" id="1_p03x5"]
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" unique_id=1033501375]
+stream = ExtResource("1_p03x5")
+autoplay = true
