@@ -1,49 +1,37 @@
 [gd_scene format=3 uid="uid://dc437b0qxa0x1"]
 
 [ext_resource type="Script" uid="uid://bgcs67g34kjll" path="res://Scenes/ui.gd" id="1_jxero"]
+[ext_resource type="Texture2D" uid="uid://d4gk8fdyc18en" path="res://UI/FuelGauge.png" id="2_qdvrb"]
 
 [node name="UI" type="CanvasLayer" unique_id=1478305829]
 script = ExtResource("1_jxero")
 
-[node name="Control" type="Control" parent="." unique_id=1998809685]
-layout_mode = 3
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -400.0
-offset_top = -100.0
-offset_right = -100.0
-offset_bottom = -50.0
-grow_horizontal = 0
-grow_vertical = 0
-
-[node name="ColorRect" type="ColorRect" parent="Control" unique_id=842959684]
+[node name="ColorRect" type="TextureRect" parent="." unique_id=707003982]
 custom_minimum_size = Vector2(300, 50)
-layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -150.0
-offset_top = -25.0
-offset_right = 150.0
-offset_bottom = 25.0
+offset_left = 435.5
+offset_top = 297.0
+offset_right = 735.5
+offset_bottom = 347.0
 grow_horizontal = 2
 grow_vertical = 2
+texture = ExtResource("2_qdvrb")
 
-[node name="ColorRect2" type="ColorRect" parent="Control" unique_id=2020476692]
+[node name="ColorRect2" type="ColorRect" parent="ColorRect" unique_id=2020476692]
 custom_minimum_size = Vector2(10, 40)
 layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -10.0
+anchors_preset = -1
+anchor_left = 0.98200005
+anchor_top = 0.934
+anchor_right = 0.98200005
+anchor_bottom = 0.934
+offset_left = -11.040009
 offset_top = -40.0
+offset_right = -1.0400085
 grow_horizontal = 0
 grow_vertical = 0
 size_flags_horizontal = 8

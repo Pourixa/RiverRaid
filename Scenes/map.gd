@@ -87,7 +87,7 @@ func _process(delta: float) -> void:
 	currentSpeed = lerp(currentSpeed, target, 0.1)
 	var step = currentSpeed * delta
 	player.burnFuel(step)
-	$UI/Control/ColorRect2.position.x = lerp(0.0, needlePosX, player.fuel / player.maxCap)
+	$UI/ColorRect/ColorRect2.position.x = lerp(5.5, needlePosX - 5.5, player.fuel / player.maxCap)
 
 	scrollOffset += step
 
