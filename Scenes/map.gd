@@ -15,6 +15,7 @@ const mapHeight = 15
 const needlePosX = 290.0
 var jet: PackedScene = load("res://Scenes/jet.tscn")
 var boat: PackedScene = load("res://Scenes/boat.tscn")
+var helicopter: PackedScene = load("res://Scenes/helicopter.tscn")
 var bullet: PackedScene = load("res://Scenes/bullet.tscn")
 var fuel: PackedScene = load("res://Scenes/fuel_depot.tscn")
 
@@ -96,6 +97,8 @@ func _process(delta: float) -> void:
 			var cell = gameMap[0][x]
 			if cell == MapGenerator.BOAT_LEFT or cell == MapGenerator.BOAT_RIGHT:
 				spawnBoat(x, cell == MapGenerator.BOAT_RIGHT)
+			if cell == MapGenerator.HELICOPTER_LEFT or cell == MapGenerator.HELICOPTER_RIGHT:
+				spawnHelicopter(x, cell == MapGenerator.HELICOPTER_RIGHT)
 			if cell == MapGenerator.FUEL_DEPOT_LEFT or cell == MapGenerator.FUEL_DEPOT_RIGHT:
 				spawnFuelDepot(x, cell == MapGenerator.FUEL_DEPOT_RIGHT)
 				gameMap[0][x] = MapGenerator.WATER
@@ -168,6 +171,24 @@ func spawnBoat(col: int, onRight: bool) -> void:
 
 	boatIns.body_entered.connect(_onBoatBodyEnter)
 	$Boats.add_child(boatIns)
+
+
+func spawnHelicopter(col: int, onRight: bool) -> void:
+	var helicopterIns = helicopter.instantiate()
+	var screenCol = mapWidth - 1 - col if onRight else col
+	var y = scrollOffset - terrainSizeY / 2
+	helicopterIns.position = Vector2((screenCol + 0.5) * terrainSizeX, y)
+	helicopterIns.maxPos = helicopterIns.position # stays still by default
+	if generator.rng.randf() < generator.MOVING_ENEMY:
+		var direction = 1 if generator.rng.randf() > 0.5 else -1
+		var target = screenCol
+		while isWaterColumn(target + direction * MapGenerator.BOAT_MARGIN):
+			target += direction
+		helicopterIns.maxPos.x = (target + 0.5) * terrainSizeX
+
+	helicopterIns.body_entered.connect(_onBoatBodyEnter)
+	helicopterIns
+	$Boats.add_child(helicopterIns)
 
 
 func spawnFuelDepot(col: int, onRight: bool) -> void:

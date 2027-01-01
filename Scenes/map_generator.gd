@@ -11,6 +11,8 @@ const BRIDGE = 4
 const STREET = 5
 const FUEL_DEPOT_LEFT = 6
 const FUEL_DEPOT_RIGHT = 7
+const HELICOPTER_LEFT = 8
+const HELICOPTER_RIGHT = 9
 
 # settings
 const HALF_WIDTH = 32
@@ -20,6 +22,7 @@ const NARROW_SPEED = 1
 static var NARROW_CHANCE = 0.1
 static var GRANDIR_CHANCE = 0.02
 static var BOAT_CHANCE = 0.05
+static var HELICOPTER_CHANCE = 0.03
 static var MOVING_ENEMY = 0.2
 static var ISLAND_CHANCE = 0.01
 static var MIN_CHANNEL = 7
@@ -83,6 +86,7 @@ func applyDifficulty() -> void:
 	var bonus = Global.score / 100000.0
 	NARROW_CHANCE = minf(NARROW_CHANCE + bonus, 0.4)
 	BOAT_CHANCE = minf(BOAT_CHANCE + bonus, 0.35)
+	HELICOPTER_CHANCE = minf(BOAT_CHANCE + bonus, 0.30)
 	MOVING_ENEMY = minf(MOVING_ENEMY + bonus, 0.8)
 	ISLAND_CHANCE = minf(ISLAND_CHANCE + bonus, 0.05)
 	BRIDGE_INTERVAL = mini(100 + Global.score / 1000, 200)
@@ -99,6 +103,7 @@ func nextLine() -> Array:
 	var isBridge = bridgeManager(line)
 	fuelManager(line)
 	boatManager(line)
+	helicopterMangaer(line)
 	if isBridge:
 		bridgeSnapshot = takeSnapshot()
 	return line
@@ -221,6 +226,15 @@ func findFreeSpaces(line: Array) -> Array[int]:
 
 func boatManager(line: Array) -> void:
 	if rng.randf() >= BOAT_CHANCE:
+		return
+	var free := findFreeSpaces(line)
+	if not free.is_empty():
+		var x = free[rng.randi_range(0, free.size() - 1)]
+		line[x] = rng.randi_range(HELICOPTER_LEFT, HELICOPTER_RIGHT)
+
+
+func helicopterMangaer(line: Array) -> void:
+	if rng.randf() >= HELICOPTER_CHANCE:
 		return
 	var free := findFreeSpaces(line)
 	if not free.is_empty():

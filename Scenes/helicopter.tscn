@@ -1,0 +1,61 @@
+[gd_scene format=3 uid="uid://qaanp5qbbeen"]
+
+[ext_resource type="Script" uid="uid://w0c6v7vyld3p" path="res://helicopter.gd" id="1_xypif"]
+[ext_resource type="Texture2D" uid="uid://crra8kscp11bq" path="res://Sprites/helicopter/helicopter1.png" id="2_hu2qq"]
+[ext_resource type="Texture2D" uid="uid://2fyqe04mq4x3" path="res://Sprites/helicopter/helicopter2.png" id="3_kfccl"]
+[ext_resource type="Texture2D" uid="uid://bmy0sa7tfwi7u" path="res://Sprites/helicopter/helicopter3.png" id="4_nh23m"]
+[ext_resource type="Texture2D" uid="uid://dh3llaj4jy4nn" path="res://Sprites/helicopter/helicopter4.png" id="5_h1py1"]
+[ext_resource type="Texture2D" uid="uid://bjhqk8su7aec7" path="res://Sprites/helicopter/helicopter5.png" id="6_52jtv"]
+[ext_resource type="Texture2D" uid="uid://k3ysxjwt01nn" path="res://Sprites/helicopter/helicopter6.png" id="7_hbn1v"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_m3yqs"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_hu2qq")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_kfccl")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_nh23m")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_h1py1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_52jtv")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_hbn1v")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 12.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_g7r5y"]
+size = Vector2(48, 48)
+
+[node name="Helicopter" type="Area2D" unique_id=320241619]
+collision_layer = 2
+collision_mask = 12
+script = ExtResource("1_xypif")
+
+[node name="Sprite2D" type="AnimatedSprite2D" parent="." unique_id=1649593001]
+position = Vector2(8.34465e-07, -4.4703484e-07)
+scale = Vector2(3, 3)
+sprite_frames = SubResource("SpriteFrames_m3yqs")
+autoplay = "default"
+frame = 3
+frame_progress = 0.79761153
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1769826231]
+shape = SubResource("RectangleShape2D_g7r5y")
+metadata/_edit_lock_ = true
+
+[node name="changeDirection" type="Timer" parent="." unique_id=1567329829]
+wait_time = 0.5
+one_shot = true
+
+[connection signal="timeout" from="changeDirection" to="." method="_on_change_direction_timeout"]
