@@ -88,15 +88,15 @@ func startMap(rows: int) -> Array:
 
 func applyDifficulty() -> void:
 	var bonus = Global.score / 100000.0
-	NARROW_CHANCE = minf(NARROW_CHANCE + bonus, 0.2)
-	BOAT_CHANCE = minf(BOAT_CHANCE + bonus, 0.15)
-	HELICOPTER_CHANCE = minf(HELICOPTER_CHANCE + bonus, 0.15)
-	JET_INTERVAL = maxi(JET_INTERVAL - bonus, 10)
-	MOVING_ENEMY = minf(MOVING_ENEMY + bonus, 0.8)
-	ISLAND_CHANCE = minf(ISLAND_CHANCE + bonus, 0.05)
+	NARROW_CHANCE = minf(0.1 + bonus, 0.2)
+	BOAT_CHANCE = minf(0.05 + bonus, 0.15)
+	HELICOPTER_CHANCE = minf(0.03 + bonus, 0.15)
+	JET_INTERVAL = maxi(1000 - bonus, 10)
+	MOVING_ENEMY = minf(0.2 + bonus, 0.8)
+	ISLAND_CHANCE = minf(0.01 + bonus, 0.05)
 	BRIDGE_INTERVAL = mini(100 + Global.score / 1000, 200)
-	GRANDIR_CHANCE = maxf(GRANDIR_CHANCE - bonus, 0.01)
-	FUEL_CHANCE = maxf(FUEL_CHANCE - bonus, 0.03)
+	GRANDIR_CHANCE = maxf(0.02 - bonus, 0.01)
+	FUEL_CHANCE = maxf(0.1 - bonus, 0.03)
 
 
 func nextLine() -> Array:
