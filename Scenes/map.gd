@@ -19,7 +19,7 @@ var boat: PackedScene = load("res://Scenes/boat.tscn")
 var helicopter: PackedScene = load("res://Scenes/helicopter.tscn")
 var bullet: PackedScene = load("res://Scenes/bullet.tscn")
 var fuel: PackedScene = load("res://Scenes/fuel_depot.tscn")
-
+var explosion: PackedScene = preload("res://Scenes/explosion.tscn")
 # 0: light , 1 : dark , 2 : sand
 const lightDecorations = [
 	preload("res://Textures/treeLight.png"),
@@ -292,6 +292,12 @@ func destroyBridge(row: int) -> void:
 
 # ---------- signals ----------
 func _onPlayerDeath() -> void:
+	var s = explosion.instantiate()
+	s.position = player.position
+	s.finished.connect(s.queue_free)
+	add_child(s)
+	s.emitting = true
+	await get_tree().create_timer(1.5).timeout
 	if Global.HP <= 0:
 		for c in $Bullets.get_children():
 			c.queue_free()

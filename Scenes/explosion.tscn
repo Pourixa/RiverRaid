@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://bi0vr3gd4h8jj"]
+
+[ext_resource type="Texture2D" uid="uid://drk50m4io30tx" path="res://Particles/whiteCircle.png" id="1_aayv4"]
+
+[sub_resource type="Gradient" id="Gradient_oduel"]
+interpolation_mode = 2
+colors = PackedColorArray(1, 0.56388575, 0.12631798, 1, 1, 1, 1, 1)
+
+[node name="CPUParticles2D" type="CPUParticles2D" unique_id=416522422]
+emitting = false
+amount = 50
+texture = ExtResource("1_aayv4")
+lifetime = 1.97
+one_shot = true
+speed_scale = 2.0
+explosiveness = 0.8
+draw_order = 1
+emission_shape = 1
+emission_sphere_radius = 10.0
+gravity = Vector2(0, -10)
+scale_amount_min = 0.2
+scale_amount_max = 0.7
+color = Color(1, 0.6141043, 0.15393841, 1)
+color_ramp = SubResource("Gradient_oduel")
