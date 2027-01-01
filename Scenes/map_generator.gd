@@ -23,7 +23,7 @@ var NARROW_CHANCE = 0.1
 var GRANDIR_CHANCE = 0.02
 var BOAT_CHANCE = 0.05
 var HELICOPTER_CHANCE = 0.03
-static var JET_INTERVAL = 1000
+static var JET_INTERVAL = 100
 var MOVING_ENEMY = 0.2
 var ISLAND_CHANCE = 0.01
 var MIN_CHANNEL = 7
@@ -91,7 +91,7 @@ func applyDifficulty() -> void:
 	NARROW_CHANCE = minf(0.1 + bonus, 0.2)
 	BOAT_CHANCE = minf(0.05 + bonus, 0.15)
 	HELICOPTER_CHANCE = minf(0.03 + bonus, 0.15)
-	JET_INTERVAL = maxi(1000 - bonus, 10)
+	JET_INTERVAL = maxi(100 - Global.score / 1000, 25)
 	MOVING_ENEMY = minf(0.2 + bonus, 0.8)
 	ISLAND_CHANCE = minf(0.01 + bonus, 0.05)
 	BRIDGE_INTERVAL = mini(100 + Global.score / 1000, 200)
