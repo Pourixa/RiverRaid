@@ -27,6 +27,13 @@ static var BRIDGE_INTERVAL = 100
 static var BOAT_MARGIN = 3
 static var FUEL_CHANCE = 0.1
 
+static var sections := []
+const GRASS_COLORS = [
+	Color.GREEN,
+	Color.DARK_GREEN,
+	Color("c2a35a"), # sand
+]
+
 const SCORE_DIFFICULTY_INCREASE_RATIO = 100000
 const SCORE_BRIDGE_INCREASE_RATIO = 1000
 
@@ -39,6 +46,7 @@ const SAVED = [
 	"islandRowsLeft",
 	"isBridging",
 	"rowsSinceBridge",
+	"sections",
 ]
 
 var rng := RandomNumberGenerator.new()
@@ -101,6 +109,7 @@ func takeSnapshot() -> Dictionary:
 	var data := { "state": rng.state }
 	for key in SAVED:
 		data[key] = get(key)
+	data["sections"] = sections.duplicate()
 	return data
 
 
@@ -108,6 +117,7 @@ func restoreSnapshot(data: Dictionary) -> void:
 	rng.state = data["state"]
 	for key in SAVED:
 		set(key, data[key])
+	sections = data["sections"].duplicate()
 
 # ---------- row building ----------
 

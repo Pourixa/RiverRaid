@@ -18,6 +18,19 @@ var boat: PackedScene = load("res://Scenes/boat.tscn")
 var bullet: PackedScene = load("res://Scenes/bullet.tscn")
 var fuel: PackedScene = load("res://Scenes/fuel_depot.tscn")
 
+# 0: light , 1 : dark , 2 : sand
+const lightDecorations = [
+	preload("res://Textures/treeLight.png"),
+	preload("res://Textures/rock.png"),
+	preload("res://Textures/bushLight.png"),
+]
+
+const darkDecorations = [
+	preload("res://Textures/treeDark.png"),
+	preload("res://Textures/rock.png"),
+	preload("res://Textures/bushDark.png"),
+]
+
 var generator := MapGenerator.new()
 var gameMap := []
 var player
@@ -39,7 +52,10 @@ func _ready() -> void:
 	terrainSizeX = window.size.x / mapWidth
 	terrainSizeY = window.size.y / (mapHeight - 1)
 
-	generator.rng.seed = randomSeed
+	#generator.rng.seed = randomSeed
+	generator.sections.resize(mapHeight)
+	generator.sections.fill(0)
+
 	if not Global.checkpoint.is_empty():
 		generator.restoreSnapshot(Global.checkpoint)
 	gameMap = generator.startMap(mapHeight)
@@ -49,7 +65,10 @@ func _ready() -> void:
 	player.died.connect(_onPlayerDeath)
 	player.shot.connect(_onPlayerShot)
 	add_child(player)
+
 	drawMap()
+	for row in mapHeight:
+		spawnDecor(row)
 
 
 # ---------- scrolling ----------
@@ -61,7 +80,9 @@ func _process(delta: float) -> void:
 	var step = currentSpeed * delta
 	player.burnFuel(step)
 	$UI/Control/ColorRect2.position.x = lerp(0.0, needlePosX, player.fuel / player.maxCap)
+
 	scrollOffset += step
+
 	if scrollOffset >= terrainSizeY:
 		scrollOffset -= terrainSizeY
 		expand()
@@ -79,6 +100,10 @@ func _process(delta: float) -> void:
 			b.startMoving = true
 		if b.position.y > get_viewport_rect().size.y + terrainSizeY:
 			b.queue_free()
+	for d in $Decor.get_children():
+		d.position.y += step
+		if d.position.y > get_viewport_rect().size.y + terrainSizeY:
+			d.queue_free()
 	for f in $Fuels.get_children():
 		f.position.y += step
 		if f.position.y > get_viewport_rect().size.y + terrainSizeY:
@@ -89,7 +114,11 @@ func _process(delta: float) -> void:
 func expand() -> void:
 	for i in range(mapHeight - 1, 0, -1):
 		gameMap[i] = gameMap[i - 1]
+		generator.sections[i] = generator.sections[i - 1]
 	gameMap[0] = generator.nextLine()
+	if (generator.rowsSinceBridge >= generator.BRIDGE_INTERVAL):
+		generator.sections[0] = generator.rng.randi_range(0, 2)
+	spawnDecor(0)
 
 
 # ---------- drawing and spawning ----------
@@ -99,7 +128,7 @@ func drawMap() -> void:
 			var cell = gameMap[y][x]
 			var color: Color = Color.BLUE
 			if cell == MapGenerator.GRASS:
-				color = Color.GREEN
+				color = generator.GRASS_COLORS[generator.sections[y]]
 			elif cell == MapGenerator.STREET:
 				color = Color.WEB_GRAY
 			elif cell == MapGenerator.BRIDGE:
@@ -255,3 +284,31 @@ func restartWholeGame():
 	Global.score = 0
 	Global.checkpoint = { }
 	Global.HP = 5
+
+
+func spawnDecor(row: int) -> void:
+	for x in halfWidth - 2:
+		# grass here and 2 cells further, so nothing hangs over the water
+		if (
+			gameMap[row][x] != MapGenerator.GRASS or gameMap[row][x + 2] != MapGenerator.GRASS
+			or (x > halfWidth / 2 && gameMap[row][x - 2] != MapGenerator.GRASS)
+		):
+			continue
+		for col in [x, mapWidth - 1 - x]: # both banks
+			if randf() > 0.04: # density
+				continue
+			var s := Sprite2D.new()
+			if generator.sections[row] == 0:
+				s.texture = lightDecorations[
+					generator.rng.randi_range(0, lightDecorations.size() - 1)
+				]
+			elif generator.sections[row] == 1:
+				s.texture = darkDecorations[
+					generator.rng.randi_range(0, darkDecorations.size() - 1)
+				]
+			s.position = Vector2(
+				(col + 0.5) * terrainSizeX,
+				scrollOffset + (row - 0.5) * terrainSizeY,
+			)
+			s.scale = Vector2(3, 3)
+			$Decor.add_child(s)
