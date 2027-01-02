@@ -63,7 +63,7 @@ func _ready() -> void:
 	terrainSizeX = window.size.x / mapWidth
 	terrainSizeY = window.size.y / (mapHeight - 1)
 
-	#generator.rng.seed = randomSeed
+	generator.rng.seed = randomSeed
 	generator.sections.resize(mapHeight)
 	generator.sections.fill(0)
 

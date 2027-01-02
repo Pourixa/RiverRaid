@@ -96,7 +96,7 @@ func applyDifficulty() -> void:
 	ISLAND_CHANCE = minf(0.01 + bonus, 0.05)
 	BRIDGE_INTERVAL = mini(100 + Global.score / 1000, 200)
 	GRANDIR_CHANCE = maxf(0.02 - bonus, 0.01)
-	FUEL_CHANCE = maxf(0.1 - bonus, 0.03)
+	FUEL_CHANCE = maxf(0.1 - bonus, 0.05)
 
 
 func nextLine() -> Array:
