@@ -51,6 +51,7 @@ const SAVED = [
 	"isBridging",
 	"rowsSinceBridge",
 	"sections",
+	"sinceLastJet",
 ]
 
 var rng := RandomNumberGenerator.new()

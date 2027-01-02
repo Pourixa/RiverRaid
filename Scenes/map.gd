@@ -1,7 +1,7 @@
 extends Node2D
 # Draws, scrolls, spawns and checks collisions
 
-@export var randomSeed = 6985
+@export var randomSeed = 69
 
 @export_group("Scrolling")
 @export var scrollSpeed := 500.0
@@ -69,6 +69,7 @@ func _ready() -> void:
 
 	if not Global.checkpoint.is_empty():
 		generator.restoreSnapshot(Global.checkpoint)
+		generator.sections.fill(generator.sections[0])
 	gameMap = generator.startMap(mapHeight)
 
 	player = jet.instantiate()
@@ -120,9 +121,6 @@ func _process(delta: float) -> void:
 		f.position.y += step
 		if f.position.y > get_viewport_rect().size.y + terrainSizeY:
 			f.queue_free()
-	for f in $Sounds.get_children():
-		if f.position.y > get_viewport_rect().size.y + terrainSizeY:
-			f.queue_free()
 
 	if scrollOffset >= terrainSizeY:
 		scrollOffset -= terrainSizeY
@@ -166,8 +164,9 @@ func expand() -> void:
 		gameMap[i] = gameMap[i - 1]
 		generator.sections[i] = generator.sections[i - 1]
 	gameMap[0] = generator.nextLine()
-	if (generator.rowsSinceBridge >= generator.BRIDGE_INTERVAL):
-		generator.sections[0] = generator.rng.randi_range(0, 2)
+	if MapGenerator.BRIDGE in gameMap[0]:
+		generator.sections[0] = (generator.sections[0] + 1) % generator.GRASS_COLORS.size()
+		generator.bridgeSnapshot["sections"] = generator.sections.duplicate()
 	spawnDecor(0)
 
 
@@ -298,6 +297,7 @@ func checkBullets() -> void:
 			var sound = AudioStreamPlayer2D.new()
 			sound.stream = explosionSound
 			sound.autoplay = true
+			sound.finished.connect(sound.queue_free)
 			$Sounds.add_child(sound)
 			s.emitting = true
 			b.queue_free()
@@ -405,7 +405,7 @@ func spawnDecor(row: int) -> void:
 		):
 			continue
 		for col in [x, mapWidth - 1 - x]: # both banks
-			if randf() > 0.04: # density
+			if generator.rng.randf() > 0.04: # density
 				continue
 			var s := Sprite2D.new()
 			if generator.sections[row] == 0:
@@ -433,6 +433,7 @@ func _onBulletExplosion(pos):
 	var sound = AudioStreamPlayer2D.new()
 	sound.stream = explosionSound
 	sound.autoplay = true
+	sound.finished.connect(sound.queue_free)
 	$Sounds.add_child(sound)
 	s.position = pos
 	s.finished.connect(s.queue_free)
