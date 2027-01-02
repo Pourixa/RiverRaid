@@ -110,7 +110,7 @@ func _process(delta: float) -> void:
 			d.queue_free()
 	for f in $Fuels.get_children():
 		f.position.y += step
-		if f.position.y > get_viewport_rect().size.y + terrainSizeY:
+		if !f.get_node("AudioStreamPlayer2D").playing && f.position.y > get_viewport_rect().size.y + terrainSizeY:
 			f.queue_free()
 	for f in $Particles.get_children():
 		f.position.y += step

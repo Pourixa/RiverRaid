@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://bvism7vwynpf4"]
 
 [ext_resource type="Script" uid="uid://bq1617j2bjfmj" path="res://Scenes/fuel_depot.gd" id="1_8jnpt"]
+[ext_resource type="AudioStream" uid="uid://bi14kc7qhm76y" path="res://Music/fuel.wav" id="2_lxqap"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ci6au"]
 size = Vector2(100, 25)
@@ -26,5 +27,9 @@ grow_vertical = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1769826231]
 position = Vector2(0, 0.5)
 shape = SubResource("RectangleShape2D_ci6au")
+
+[node name="AudioStreamPlayer2D" type="AudioStreamPlayer2D" parent="." unique_id=1482117964]
+stream = ExtResource("2_lxqap")
+max_distance = 800.0
 
 [connection signal="body_entered" from="." to="." method="_on_body_entered"]
