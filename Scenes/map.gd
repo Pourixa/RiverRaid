@@ -22,6 +22,7 @@ var fuel: PackedScene = load("res://Scenes/fuel_depot.tscn")
 var explosion: PackedScene = preload("res://Scenes/explosion.tscn")
 var streetTexture: Texture = preload("res://Sprites/street.png")
 var bridgeTexture: Texture = preload("res://Sprites/bridge.png")
+var explosionSound = preload("res://Music/explosion.wav")
 # 0: light , 1 : dark , 2 : sand
 const lightDecorations = [
 	preload("res://Textures/treeLight.png"),
@@ -117,6 +118,9 @@ func _process(delta: float) -> void:
 			f.queue_free()
 	for f in $BridgeDecor.get_children():
 		f.position.y += step
+		if f.position.y > get_viewport_rect().size.y + terrainSizeY:
+			f.queue_free()
+	for f in $Sounds.get_children():
 		if f.position.y > get_viewport_rect().size.y + terrainSizeY:
 			f.queue_free()
 
@@ -291,6 +295,10 @@ func checkBullets() -> void:
 			s.position = b.position
 			s.finished.connect(s.queue_free)
 			$Particles.add_child(s)
+			var sound = AudioStreamPlayer2D.new()
+			sound.stream = explosionSound
+			sound.autoplay = true
+			$Sounds.add_child(sound)
 			s.emitting = true
 			b.queue_free()
 		elif isBlock(b.position, MapGenerator.STREET) || isBlock(b.position, MapGenerator.GRASS):
@@ -311,6 +319,10 @@ func destroyBridge(row: int) -> void:
 func _onPlayerDeath() -> void:
 	var s = explosion.instantiate()
 	s.position = player.position
+	var sound = AudioStreamPlayer2D.new()
+	sound.stream = explosionSound
+	sound.autoplay = true
+	$Sounds.add_child(sound)
 	s.finished.connect(s.queue_free)
 	$Particles.add_child(s)
 	s.emitting = true
@@ -418,6 +430,10 @@ func spawnDecor(row: int) -> void:
 
 func _onBulletExplosion(pos):
 	var s = explosion.instantiate()
+	var sound = AudioStreamPlayer2D.new()
+	sound.stream = explosionSound
+	sound.autoplay = true
+	$Sounds.add_child(sound)
 	s.position = pos
 	s.finished.connect(s.queue_free)
 	$Particles.add_child(s)

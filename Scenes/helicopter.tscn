@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://qaanp5qbbeen"]
 
-[ext_resource type="Script" uid="uid://w0c6v7vyld3p" path="res://helicopter.gd" id="1_xypif"]
+[ext_resource type="Script" uid="uid://w0c6v7vyld3p" path="res://Scenes/helicopter.gd" id="1_xypif"]
 [ext_resource type="Texture2D" uid="uid://crra8kscp11bq" path="res://Sprites/helicopter/helicopter1.png" id="2_hu2qq"]
 [ext_resource type="Texture2D" uid="uid://2fyqe04mq4x3" path="res://Sprites/helicopter/helicopter2.png" id="3_kfccl"]
 [ext_resource type="Texture2D" uid="uid://bmy0sa7tfwi7u" path="res://Sprites/helicopter/helicopter3.png" id="4_nh23m"]

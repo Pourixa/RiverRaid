@@ -26,4 +26,6 @@ autostart = true
 
 [node name="UI" parent="." unique_id=1478305829 instance=ExtResource("2_26yhd")]
 
+[node name="Sounds" type="Node2D" parent="." unique_id=166061122]
+
 [connection signal="timeout" from="mapUpdateTimer" to="." method="_on_map_update_timer_timeout"]

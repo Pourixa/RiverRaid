@@ -11,4 +11,4 @@ func die():
 
 
 func _on_body_entered(body: Node2D) -> void:
-	body.fuel += fuel # Replace with function body.
+	body.fuel = min(body.fuel + fuel, body.maxCap) # Replace with function body.

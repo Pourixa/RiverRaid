@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://si8ky6w6jacj"]
 
-[ext_resource type="Script" uid="uid://btkepb5b75vu" path="res://enemy_jet.gd" id="1_cguj2"]
+[ext_resource type="Script" uid="uid://btkepb5b75vu" path="res://Scenes/enemy_jet.gd" id="1_cguj2"]
 [ext_resource type="Texture2D" uid="uid://b26p7xk0dsctp" path="res://Sprites/jetEnemy.png" id="2_rvjbw"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_g7r5y"]
